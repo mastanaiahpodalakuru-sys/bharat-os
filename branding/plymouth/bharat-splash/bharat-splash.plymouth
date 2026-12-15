@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Bharat OS Boot Splash
+Description=Midnight Navy, Saffron, and Indian Green boot splash for BHARAT OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bharat-splash
+ScriptFile=/usr/share/plymouth/themes/bharat-splash/bharat-splash.script

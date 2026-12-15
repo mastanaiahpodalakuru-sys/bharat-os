@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "support@bharatos.local",
+        "Name": "Ganadhipa M.S Softwares Technologies Pvt Ltd"
+      }
+    ],
+    "Id": "BharatDaylight",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Bharat Daylight"
+  }
+}

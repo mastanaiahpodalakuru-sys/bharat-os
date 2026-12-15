@@ -1,0 +1,27 @@
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=BharatMidnight
+Name=Bharat Midnight
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=Noto Sans Mono,10,-1,5,50,0,0,0,0,0
+
+[kdeglobals][Icons]
+Theme=bharat-icons
+
+[plasmarc][Theme]
+name=breeze-dark
+
+[Wallpaper]
+defaultWallpaperTheme=BharatMidnight
+defaultFileSuffix=.png
+defaultWidth=1920
+defaultHeight=1080
+
+[kscreenlockerrc][Greeter]
+Theme=org.bharatos.desktop
+
+[kwinrc][Windows]
+BorderlessMaximizedWindows=false
+Placement=Centered

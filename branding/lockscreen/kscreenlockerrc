@@ -1,0 +1,6 @@
+[Greeter]
+Theme=org.bharatos.desktop
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=/usr/share/wallpapers/BharatMidnight/contents/images/1920x1080.png
+FillMode=2

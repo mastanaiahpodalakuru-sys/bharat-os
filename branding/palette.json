@@ -1,0 +1,21 @@
+{
+  "brand": "BHARAT OS",
+  "tagline": "Made in India. Designed for Everyone.",
+  "company": "Ganadhipa M.S Softwares Technologies Pvt Ltd",
+  "colors": {
+    "midnight_navy": "#0B132B",
+    "deep_indigo": "#1C2541",
+    "slate_navy": "#27345A",
+    "border_navy": "#33416B",
+    "saffron": "#FF9933",
+    "saffron_hover": "#FFA84D",
+    "saffron_soft": "#FFB366",
+    "indian_green": "#138808",
+    "indian_green_bright": "#1EA83C",
+    "ivory": "#F4F6F9",
+    "pure_white": "#FFFFFF",
+    "muted_silver": "#A9B4C9",
+    "warning_amber": "#F59E0B",
+    "danger_crimson": "#DC2626"
+  }
+}

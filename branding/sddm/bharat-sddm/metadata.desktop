@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=Bharat SDDM
+Description=Midnight Navy, Saffron, and Indian Green login screen for BHARAT OS
+Author=Ganadhipa M.S Softwares Technologies Pvt Ltd
+Copyright=(c) 2026 Ganadhipa M.S Softwares Technologies Pvt Ltd
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+Website=https://bharatos.local
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Email=support@bharatos.local
+QtVersion=6

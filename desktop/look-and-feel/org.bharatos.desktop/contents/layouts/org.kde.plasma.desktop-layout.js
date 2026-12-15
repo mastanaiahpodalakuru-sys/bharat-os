@@ -1,0 +1,49 @@
+// BHARAT OS — Windows-Familiar KDE Plasma Panel & Desktop Layout Script
+// Applied by Look-and-Feel package org.bharatos.desktop
+
+var panel = new Panel;
+panel.location = "bottom";
+panel.height = 44;
+panel.alignment = "center";
+panel.hiding = "none";
+
+// Start Button (Kickoff Launcher) with custom Bharat OS icon
+var kickoff = panel.addWidget("org.kde.plasma.kickoff");
+kickoff.currentConfigGroup = ["General"];
+kickoff.writeConfig("icon", "bharat-start");
+kickoff.writeConfig("favoritesPortedToKAstats", "true");
+kickoff.currentConfigGroup = ["Shortcuts"];
+kickoff.writeConfig("global", "Alt+F1");
+
+// Task Manager (Windows-familiar pinned apps + window previews)
+var taskManager = panel.addWidget("org.kde.plasma.icontasks");
+taskManager.currentConfigGroup = ["General"];
+taskManager.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:org.kde.konsole.desktop",
+    "applications:systemsettings.desktop"
+].join(","));
+taskManager.writeConfig("groupedTaskVisualization", "2");
+
+panel.addWidget("org.kde.plasma.marginsseparator");
+
+// System Tray (Network, Audio, Input/Language, Notifications)
+var systray = panel.addWidget("org.kde.plasma.systemtray");
+systray.currentConfigGroup = ["General"];
+
+// Clock & Calendar
+var clock = panel.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", "true");
+clock.writeConfig("use24hFormat", "0");
+
+// Show Desktop Peek at far right (Windows-familiar corner button)
+panel.addWidget("org.kde.plasma.showdesktop");
+
+// Configure desktop wallpaper across all screens
+for (var i = 0; i < desktops().length; i++) {
+    var d = desktops()[i];
+    d.wallpaperPlugin = "org.kde.image";
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    d.writeConfig("Image", "file:///usr/share/wallpapers/BharatMidnight/contents/images/1920x1080.png");
+}
