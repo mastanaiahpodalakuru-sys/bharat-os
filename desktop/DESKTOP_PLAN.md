@@ -61,3 +61,4 @@ All 10 applications will be developed as standalone native Linux applications (Q
 | 8 | **Bharat File Manager Integration** | KIO / Dolphin ServiceMenus + C++ | Dolphin service menus, Bharat branding defaults, encrypted folder / backup / hash-verify actions |
 | 9 | **Bharat Language Center** | Qt 6 / QML + Python | Configures `locales`, `localectl`, `fcitx5` IME engines, keyboard layouts, and font verification for all 13 languages |
 | 10 | **Bharat AI Assistant** | Qt 6 / QML + Python/C++ | Native desktop assistant with pluggable local/offline LLM backend (`llama.cpp`/Ollama API) or user-configured API key |
+| 11 | **Bharat Search** | Qt 6 / QML + Web UI + Python (FastAPI) + PostgreSQL | Built-in India-focused search engine (desktop search widget, shortcut, browser default once operational, Settings provider switcher) |

@@ -47,8 +47,8 @@
 * **Boot & Auth:** Plymouth boot splash -> SDDM login screen -> KDE Plasma 6 session -> KScreenLocker.
 * **Familiarity:** Bottom single-row panel with compact Start launcher, pinned apps, task manager, system tray, notification center, and Windows-aligned keyboard shortcuts (`Meta` to open launcher, `Meta+E` for Dolphin, `Meta+L` to lock).
 
-### 3.3 Core Applications (Phase 6)
-All 10 Bharat OS applications in `applications/` will run as native Linux processes interfacing with real backends (`systemd` D-Bus, PackageKit/APT, AppArmor/UFW, `systemd-journald`, `restic`/`rsync`, Fcitx5/localectl, and local/configurable AI runtime).
+### 3.3 Core Applications & Built-in Search (Phase 6)
+All 10 Bharat OS applications in `applications/`—plus **Bharat Search** (`applications/bharat-search/`, detailed in [applications/bharat-search/ARCHITECTURE.md](applications/bharat-search/ARCHITECTURE.md))—will run as native Linux processes interfacing with real backends (`systemd` D-Bus, PackageKit/APT, AppArmor/UFW, `systemd-journald`, `restic`/`rsync`, Fcitx5/localectl, Python/FastAPI + PostgreSQL search backend, and local/configurable AI runtime).
 
 ### 3.4 Localization Architecture (Phase 7)
 Supports **Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu, and English** via Unicode (`UTF-8`) locales, `fonts-noto-*` / Lohit / Indic families, Fcitx5/IBus phonetic & InScript input methods, and Qt Linguist (`.ts`/`.qm`) + `gettext` translations.
