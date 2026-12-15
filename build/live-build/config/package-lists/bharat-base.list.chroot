@@ -1,0 +1,21 @@
+# BHARAT OS — Base Debian 13 (Trixie) Live Package List
+# All packages MUST be verified against Debian 13 repos inside the build VM (Phase 1 Step 4 / Phase 2).
+
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+network-manager
+sudo
+locales
+bash-completion
+ca-certificates
+curl
+gnupg
+plymouth
+plymouth-themes
+firmware-linux-free
+apparmor
+apparmor-utils
+ufw

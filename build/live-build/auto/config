@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+# BHARAT OS — Debian 13 ("Trixie") Live Build Configuration
+# Note: Executed inside the isolated Debian 13 build VM (never on Windows host).
+# Optional local apt-cacher-ng proxy can be passed via BHARAT_APT_MIRROR.
+
+MIRROR_URL="${BHARAT_APT_MIRROR:-http://deb.debian.org/debian}"
+SECURITY_MIRROR_URL="${BHARAT_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
+
+lb config noauto \
+	--mode debian \
+	--distribution trixie \
+	--architectures amd64 \
+	--linux-flavours amd64 \
+	--archive-areas "main contrib non-free-firmware" \
+	--mirror-bootstrap "$MIRROR_URL" \
+	--mirror-chroot "$MIRROR_URL" \
+	--mirror-chroot-security "$SECURITY_MIRROR_URL" \
+	--mirror-binary "$MIRROR_URL" \
+	--mirror-binary-security "$SECURITY_MIRROR_URL" \
+	--bootappend-live "boot=live components locales=en_IN.UTF-8 keyboard-layouts=us quiet splash" \
+	--bootloader grub-efi \
+	--binary-images iso-hybrid \
+	--compression xz \
+	--apt-recommends true \
+	--cache true \
+	--cache-packages true \
+	--iso-application "BHARAT OS" \
+	--iso-publisher "Ganadhipa M.S Softwares Technologies Pvt Ltd" \
+	--iso-volume "BHARAT_OS_LIVE" \
+	"${@}"

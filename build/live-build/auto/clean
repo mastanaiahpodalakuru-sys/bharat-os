@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+
+# Clean chroot/binary stages while preserving downloaded package cache by default.
+lb clean noauto "${@}"
+rm -f build.log

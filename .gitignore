@@ -1,0 +1,50 @@
+# Build artifacts & intermediate directories (live-build)
+build/live-build/cache/
+build/live-build/chroot/
+build/live-build/binary/
+build/live-build/.build/
+build/live-build/local/
+*.iso
+*.iso.sha256
+*.iso.sig
+*.img
+*.raw
+*.qcow2
+*.vhdx
+*.vdi
+*.vmdk
+
+# Releases (large binaries stay out of Git; publish checksums/manifests only)
+releases/*.iso
+releases/*.tar.*
+releases/*.img
+
+# Signing keys, certificates, and credentials (NEVER commit to Git)
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.gpg
+*.asc
+*.sec
+security/keys/
+security/private/
+
+# Build caches & compiled objects
+__pycache__/
+*.py[cod]
+*.o
+*.so
+*.a
+build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

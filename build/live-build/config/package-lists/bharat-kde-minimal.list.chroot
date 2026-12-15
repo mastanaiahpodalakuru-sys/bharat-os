@@ -1,0 +1,16 @@
+# BHARAT OS — Minimal KDE Plasma Desktop Package List (Phase 3 Baseline)
+# All packages MUST be verified against Debian 13 repos inside the build VM before building.
+
+plasma-desktop
+plasma-workspace
+sddm
+plasma-nm
+plasma-pa
+pipewire-audio
+dolphin
+konsole
+kscreen
+systemsettings
+xdg-desktop-portal-kde
+fonts-noto-core
+fonts-noto-ui-core
