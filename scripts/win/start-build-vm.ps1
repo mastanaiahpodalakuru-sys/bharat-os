@@ -54,7 +54,7 @@ if ($InstallIso -ne "") {
 if ($Headless) {
     $qemuArgs += @("-display", "none", "-serial", "mon:stdio")
 } else {
-    $qemuArgs += @("-vga", "virtio", "-display", "gtk")
+    $qemuArgs += @("-vga", "std", "-display", "gtk", "-device", "qemu-xhci", "-device", "usb-tablet")
 }
 
 Write-Host "Starting BHARAT OS Debian 13 Build VM ($MemoryMB MB RAM, $CpuCores vCPUs, WHPX)..."

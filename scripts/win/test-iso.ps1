@@ -34,6 +34,8 @@ $qemuArgs = @(
     "-boot", "d",
     "-vga", "virtio",
     "-display", "gtk",
+    "-device", "qemu-xhci",
+    "-device", "usb-tablet",
     "-device", "intel-hda",
     "-device", "hda-duplex",
     "-netdev", "user,id=net0",
