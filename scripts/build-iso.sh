@@ -9,6 +9,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LB_DIR="${REPO_ROOT}/build/live-build"
 
 "${SCRIPT_DIR}/check-env.sh"
+"${SCRIPT_DIR}/verify-packages.sh"
 "${SCRIPT_DIR}/sync-branding-to-livebuild.sh"
 "${SCRIPT_DIR}/sync-apps-to-livebuild.sh"
 
