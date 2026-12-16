@@ -27,14 +27,14 @@
 
 | Package | Role | Verification Status |
 | :--- | :--- | :--- |
-| `linux-image-amd64` | Debian 13 64-bit Linux kernel | Verified (standard Debian 13 metapackage) |
+| `linux-image-amd64` | Debian 13 64-bit Linux kernel | Verified `6.12.121-1` (`trixie/main`) |
 | `live-boot` | Live initramfs boot scripts | Verified `1:20250815~deb13u1` (`trixie/main`) |
 | `live-config` | Live session configuration | Verified `11.0.5` (`trixie/main`) |
 | `live-config-systemd` | systemd integration for live boot | Verified `11.0.5` (`trixie/main`) |
-| `systemd-sysv` | Core init & service manager | Base Debian 13 |
-| `network-manager` | NetworkManager daemon & CLI | Base Debian 13 |
+| `systemd-sysv` | Core init & service manager | Verified `257.13-1~deb13u1` (`trixie/main`) |
+| `network-manager` | NetworkManager daemon & CLI | Verified `1.52.1-1` (`trixie/main`) |
 | `sudo` | Privilege elevation for standard users | Base Debian 13 (Installed) |
-| `locales` | UTF-8 & Indian locale generation | Base Debian 13 |
+| `locales` | UTF-8 & Indian locale generation | Verified `2.41-12+deb13u6` (`trixie/main`) |
 | `plymouth` | Graphical boot splash framework | Verified `24.004.60-5` (`trixie/main`) |
 | `plymouth-themes` | Base Plymouth theme plugins | Verified `24.004.60-5` (`trixie/main`) |
 | `firmware-linux-free` | Open-source hardware firmware | Verified `20241210-2` (`trixie/main`) |
