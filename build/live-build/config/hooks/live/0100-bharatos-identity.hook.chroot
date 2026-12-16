@@ -1,0 +1,46 @@
+#!/bin/sh
+set -e
+
+# BHARAT OS — Chroot Identity & Branding Hook
+# Transforms base Debian 13 chroot identity into BHARAT OS while preserving
+# ID_LIKE=debian compatibility for dpkg, APT, and Calamares.
+
+echo "[bharat-hook] Applying BHARAT OS system identity..."
+
+if [ -f /etc/bharat-os-release ]; then
+    cp /etc/bharat-os-release /usr/lib/os-release
+    ln -sf ../usr/lib/os-release /etc/os-release
+    rm -f /etc/bharat-os-release
+fi
+
+cat <<'EOF' > /etc/issue
+BHARAT OS 1.0 \n \l
+
+EOF
+
+cat <<'EOF' > /etc/issue.net
+BHARAT OS 1.0
+EOF
+
+cat <<'EOF' > /etc/lsb-release
+DISTRIB_ID=BharatOS
+DISTRIB_RELEASE=1.0
+DISTRIB_CODENAME=trixie
+DISTRIB_DESCRIPTION="BHARAT OS 1.0"
+EOF
+
+# Set Plymouth boot splash if plymouth is installed
+if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/bharat-splash ]; then
+    echo "[bharat-hook] Setting default Plymouth theme: bharat-splash"
+    plymouth-set-default-theme bharat-splash || true
+fi
+
+# Refresh icon theme cache if available
+if command -v update-icon-caches >/dev/null 2>&1 && [ -d /usr/share/icons/bharat-icons ]; then
+    update-icon-caches /usr/share/icons/bharat-icons || true
+fi
+
+# Set default live hostname
+echo "bharatos" > /etc/hostname
+
+echo "[bharat-hook] BHARAT OS identity hook finished."

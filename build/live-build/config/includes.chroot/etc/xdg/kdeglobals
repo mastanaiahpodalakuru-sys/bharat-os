@@ -1,0 +1,12 @@
+[General]
+ColorScheme=BharatMidnight
+Name=Bharat Midnight
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=Noto Sans Mono,10,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=bharat-icons
+
+[KDE]
+LookAndFeelPackage=org.bharatos.desktop
+widgetStyle=Breeze

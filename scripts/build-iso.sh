@@ -9,6 +9,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LB_DIR="${REPO_ROOT}/build/live-build"
 
 "${SCRIPT_DIR}/check-env.sh"
+"${SCRIPT_DIR}/sync-branding-to-livebuild.sh"
 
 if [[ $EUID -ne 0 ]]; then
     echo "Note: live-build requires root privileges inside the build VM (using sudo)."
@@ -19,8 +20,9 @@ fi
 
 cd "${LB_DIR}"
 
-# Ensure executable bits on live-build scripts (useful when synced from Windows)
+# Ensure executable bits on live-build scripts & hooks (useful when synced from Windows)
 chmod +x auto/config auto/build auto/clean
+chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
 
 if [[ "${1:-}" == "--purge-cache" ]]; then
     echo "Cleaning all build stages including package cache..."

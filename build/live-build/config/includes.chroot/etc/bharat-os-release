@@ -1,0 +1,11 @@
+PRETTY_NAME="BHARAT OS 1.0"
+NAME="BHARAT OS"
+VERSION_ID="1.0"
+VERSION="1.0 (Prarambh)"
+VERSION_CODENAME=trixie
+ID=bharatos
+ID_LIKE=debian
+HOME_URL="https://bharatos.local"
+SUPPORT_URL="https://bharatos.local/support"
+BUG_REPORT_URL="https://bharatos.local/issues"
+VENDOR_NAME="Ganadhipa M.S Softwares Technologies Pvt Ltd"
