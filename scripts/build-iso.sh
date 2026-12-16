@@ -34,7 +34,13 @@ else
 fi
 
 echo "Configuring live-build for Debian 13 (trixie)..."
-${SUDO} lb config
+# Auto-use local apt-cacher-ng if listening on 127.0.0.1:3142 to cache .debs incrementally
+if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":3142 "; then
+    export BHARAT_APT_MIRROR="${BHARAT_APT_MIRROR:-http://127.0.0.1:3142/deb.debian.org/debian}"
+    export BHARAT_SECURITY_MIRROR="${BHARAT_SECURITY_MIRROR:-http://127.0.0.1:3142/security.debian.org/debian-security}"
+    echo "Using local apt-cacher-ng mirror cache: ${BHARAT_APT_MIRROR}"
+fi
+${SUDO} --preserve-env=BHARAT_APT_MIRROR,BHARAT_SECURITY_MIRROR lb config
 
 echo "Starting ISO build..."
 ${SUDO} lb build

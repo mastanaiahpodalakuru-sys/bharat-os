@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Ensure sbin directories are on PATH when invoked as a non-root user
+export PATH="/usr/sbin:/sbin:${PATH}"
+
 # BHARAT OS — Debian 13 Build VM Preflight Check
 # Run this inside the Debian 13 build VM before running live-build.
 

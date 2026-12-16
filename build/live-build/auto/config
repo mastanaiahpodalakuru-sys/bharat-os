@@ -20,7 +20,7 @@ lb config noauto \
 	--mirror-binary "$MIRROR_URL" \
 	--mirror-binary-security "$SECURITY_MIRROR_URL" \
 	--bootappend-live "boot=live components locales=en_IN.UTF-8 keyboard-layouts=us quiet splash" \
-	--bootloader grub-efi \
+	--bootloaders "syslinux,grub-efi" \
 	--binary-images iso-hybrid \
 	--compression xz \
 	--apt-recommends true \
