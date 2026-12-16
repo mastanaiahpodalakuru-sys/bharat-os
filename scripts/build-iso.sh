@@ -10,6 +10,7 @@ LB_DIR="${REPO_ROOT}/build/live-build"
 
 "${SCRIPT_DIR}/check-env.sh"
 "${SCRIPT_DIR}/sync-branding-to-livebuild.sh"
+"${SCRIPT_DIR}/sync-apps-to-livebuild.sh"
 
 if [[ $EUID -ne 0 ]]; then
     echo "Note: live-build requires root privileges inside the build VM (using sudo)."

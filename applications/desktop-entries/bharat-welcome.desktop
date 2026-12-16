@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Welcome
+GenericName=BHARAT OS Onboarding
+Comment=Get started with BHARAT OS themes, languages, and apps
+Exec=bharat-welcome
+Icon=bharat-welcome
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

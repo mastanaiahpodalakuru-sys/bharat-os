@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Language Center
+GenericName=Language & Input Settings
+Comment=Configure 13 Indian languages, Noto/Indic fonts, and Fcitx5 keyboards
+Exec=bharat-languages
+Icon=bharat-languages
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true

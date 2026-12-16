@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat AI Assistant
+GenericName=AI Assistant
+Comment=Local and configurable AI assistant for BHARAT OS
+Exec=bharat-ai
+Icon=bharat-ai
+Terminal=false
+Categories=Utility;Office;
+StartupNotify=true

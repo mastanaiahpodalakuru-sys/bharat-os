@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bharat Search — Made in India</title>
+  <style>
+    :root {
+      --navy: #0B132B;
+      --indigo: #1C2541;
+      --slate: #27345A;
+      --border: #33416B;
+      --saffron: #FF9933;
+      --green: #138808;
+      --green-bright: #1EA83C;
+      --ivory: #F4F6F9;
+      --muted: #A9B4C9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #080E21, var(--navy) 55%, var(--indigo));
+      color: var(--ivory);
+      min-height: 100vh;
+    }
+    .tricolor-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      height: 5px;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 32px 20px 60px; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { margin: 0; font-size: 2.2rem; letter-spacing: 3px; }
+    header h1 span { color: var(--saffron); }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .search-box {
+      display: flex;
+      gap: 8px;
+      background: var(--indigo);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      position: relative;
+    }
+    .search-box:focus-within { border-color: var(--saffron); }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--ivory);
+      font-size: 1rem;
+      outline: none;
+    }
+    button {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--slate); border: 1px solid var(--border); }
+    button:hover { opacity: 0.92; }
+    .suggestions {
+      background: var(--indigo);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 6px;
+      display: none;
+      overflow: hidden;
+    }
+    .suggestions div {
+      padding: 9px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #243054;
+      font-size: 0.92rem;
+    }
+    .suggestions div:hover { background: var(--slate); }
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .cat-btn {
+      background: var(--indigo);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+    .cat-btn.active { background: var(--saffron); color: var(--navy); border-color: var(--saffron); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    select {
+      background: var(--indigo);
+      color: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+    .disclosure {
+      background: #131c36;
+      border-left: 3px solid var(--saffron);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .result-card {
+      background: var(--indigo);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .result-card a { color: var(--saffron); font-size: 1.05rem; font-weight: 600; text-decoration: none; }
+    .result-card .meta { font-size: 0.8rem; color: var(--green-bright); margin: 3px 0 6px; }
+    .result-card p { margin: 0; font-size: 0.92rem; color: var(--ivory); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="tricolor-bar">
+    <div style="background:#FF9933"></div>
+    <div style="background:#F4F6F9"></div>
+    <div style="background:#138808"></div>
+  </div>
+  <div class="container">
+    <header>
+      <h1>BHARAT <span>SEARCH</span></h1>
+      <p>Privacy-Respecting, India-Focused Search · BHARAT OS</p>
+    </header>
+
+    <div class="search-box">
+      <input id="queryInput" type="text" placeholder="Search India services, education, news, tech..." autocomplete="off" />
+      <button id="voiceBtn" class="secondary" type="button" title="Voice Search">Voice</button>
+      <button id="searchBtn" type="button">Search</button>
+    </div>
+    <div id="suggestions" class="suggestions"></div>
+
+    <div id="categories" class="categories"></div>
+
+    <div class="controls">
+      <label>Language:
+        <select id="langSelect">
+          <option value="en-IN">English (India)</option>
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="ta-IN">தமிழ் (Tamil)</option>
+          <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+          <option value="ml-IN">മലയാളം (Malayalam)</option>
+          <option value="bn-IN">বাংলা (Bengali)</option>
+          <option value="mr-IN">मराठी (Marathi)</option>
+          <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+          <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+          <option value="or-IN">ଓଡ଼ିଆ (Odia)</option>
+          <option value="as-IN">অসমীয়া (Assamese)</option>
+          <option value="ur-IN">اردو (Urdu)</option>
+        </select>
+      </label>
+      <label>Safe Search:
+        <select id="safeSelect">
+          <option value="moderate">Moderate</option>
+          <option value="strict">Strict</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label><input id="historyToggle" type="checkbox" checked /> Save Search History</label>
+      <button id="clearHistoryBtn" class="secondary" type="button">Clear History</button>
+    </div>
+
+    <div id="disclosure" class="disclosure" style="display:none"></div>
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const CATEGORIES = ["all", "images", "videos", "news", "maps", "shopping", "jobs", "education", "government", "technology"];
+    let activeCategory = "all";
+
+    const catEl = document.getElementById("categories");
+    const qInput = document.getElementById("queryInput");
+    const sugEl = document.getElementById("suggestions");
+    const resEl = document.getElementById("results");
+    const discEl = document.getElementById("disclosure");
+
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
+      btn.textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
+      btn.onclick = () => {
+        activeCategory = cat;
+        document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (qInput.value.trim()) runSearch();
+      };
+      catEl.appendChild(btn);
+    });
+
+    async function runSearch() {
+      const q = qInput.value.trim();
+      if (!q) return;
+      sugEl.style.display = "none";
+      const lang = document.getElementById("langSelect").value;
+      const safe = document.getElementById("safeSelect").value;
+      const incognito = !document.getElementById("historyToggle").checked;
+      const url = `/api/v1/search?q=${encodeURIComponent(q)}&category=${encodeURIComponent(activeCategory)}&lang=${encodeURIComponent(lang)}&safe_search=${encodeURIComponent(safe)}&incognito=${incognito}`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      discEl.style.display = "block";
+      discEl.textContent = `Provider: ${data.provider_used} — ${data.disclosure}`;
+      resEl.innerHTML = "";
+      if (!data.results || data.results.length === 0) {
+        resEl.innerHTML = "<p style='color:#A9B4C9'>No matching results found for this category/query.</p>";
+        return;
+      }
+      data.results.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
+          <div class="meta">${item.source_domain} · ${item.category}${item.is_indian_focus ? " · India Focus" : ""}</div>
+          <p>${item.snippet}</p>
+        `;
+        resEl.appendChild(card);
+      });
+    }
+
+    qInput.addEventListener("input", async () => {
+      const val = qInput.value.trim();
+      if (!val) { sugEl.style.display = "none"; return; }
+      const resp = await fetch(`/api/v1/suggest?q=${encodeURIComponent(val)}`);
+      const data = await resp.json();
+      sugEl.innerHTML = "";
+      (data.suggestions || []).forEach(s => {
+        const row = document.createElement("div");
+        row.textContent = s;
+        row.onclick = () => { qInput.value = s; runSearch(); };
+        sugEl.appendChild(row);
+      });
+      sugEl.style.display = (data.suggestions && data.suggestions.length) ? "block" : "none";
+    });
+
+    qInput.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+    document.getElementById("searchBtn").onclick = runSearch;
+    document.getElementById("clearHistoryBtn").onclick = async () => {
+      await fetch("/api/v1/history", { method: "DELETE" });
+      alert("Local search history cleared.");
+    };
+
+    document.getElementById("voiceBtn").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("Voice recognition requires a browser with Web Speech API support."); return; }
+      const rec = new SR();
+      rec.lang = document.getElementById("langSelect").value;
+      rec.onresult = ev => { qInput.value = ev.results[0][0].transcript; runSearch(); };
+      rec.start();
+    };
+  </script>
+</body>
+</html>

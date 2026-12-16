@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Backup
+GenericName=Backup Utility
+Comment=Create verified snapshot backups and schedule automatic backups
+Exec=bharat-backup
+Icon=bharat-backup
+Terminal=false
+Categories=System;Utility;Archiving;
+StartupNotify=true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Security Center
+GenericName=Security & Privacy
+Comment=Inspect AppArmor, UFW firewall, Secure Boot, LUKS, logs, and SBOM
+Exec=bharat-security
+Icon=bharat-security
+Terminal=false
+Categories=System;Security;Settings;
+StartupNotify=true

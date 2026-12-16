@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat App Store
+GenericName=Software Center
+Comment=Search and install verified Debian and BHARAT OS applications
+Exec=bharat-appstore
+Icon=bharat-appstore
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Settings
+GenericName=System Settings
+Comment=Configure BHARAT OS display, network, themes, and search provider
+Exec=bharat-settings
+Icon=bharat-settings
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true

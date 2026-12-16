@@ -20,8 +20,12 @@ var taskManager = panel.addWidget("org.kde.plasma.icontasks");
 taskManager.currentConfigGroup = ["General"];
 taskManager.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop"
+    "applications:bharat-search.desktop",
+    "applications:bharat-appstore.desktop",
+    "applications:bharat-settings.desktop",
+    "applications:bharat-security.desktop",
+    "applications:bharat-ai.desktop",
+    "applications:org.kde.konsole.desktop"
 ].join(","));
 taskManager.writeConfig("groupedTaskVisualization", "2");
 

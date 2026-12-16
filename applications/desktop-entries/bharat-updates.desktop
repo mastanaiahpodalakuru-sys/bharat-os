@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Update Manager
+GenericName=System Updater
+Comment=Check and install signed system and security updates
+Exec=bharat-updates
+Icon=bharat-updates
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

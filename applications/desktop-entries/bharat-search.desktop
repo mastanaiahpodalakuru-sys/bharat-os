@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Search
+GenericName=India-Focused Search
+Comment=Search web, Indian government portals, education, jobs, and news
+Exec=bharat-search
+Icon=bharat-search
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true

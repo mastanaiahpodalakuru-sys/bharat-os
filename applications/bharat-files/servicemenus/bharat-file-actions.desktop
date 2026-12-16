@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=bharatSha256;bharatInspect;bharatBackup;
+X-KDE-Priority=TopLevel
+X-KDE-Submenu=BHARAT OS Actions
+
+[Desktop Action bharatSha256]
+Name=Generate SHA-256 Checksum
+Icon=bharat-security
+Exec=bharat-file-action sha256 %u
+
+[Desktop Action bharatInspect]
+Name=Inspect Permissions & Hash
+Icon=bharat-security
+Exec=bharat-file-action inspect %u
+
+[Desktop Action bharatBackup]
+Name=Back Up with Bharat Backup
+Icon=bharat-backup
+Exec=bharat-file-action backup %u

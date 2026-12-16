@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat System Monitor
+GenericName=System Monitor
+Comment=Monitor CPU, memory, disk, network, processes, and systemd services
+Exec=bharat-monitor
+Icon=bharat-monitor
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=true
