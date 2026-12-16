@@ -26,8 +26,8 @@ cd "${LB_DIR}"
 chmod +x auto/config auto/build auto/clean
 ${SUDO} chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
 
-# Remove broken config/binary if a prior config fails when sourced in sh
-if [[ -f config/binary ]] && ! sh -c '. ./config/binary' >/dev/null 2>&1; then
+# Remove broken config/binary if a prior config fails when sourced with set -e
+if [[ -f config/binary ]] && ! sh -ec '. ./config/binary' >/dev/null 2>&1; then
     ${SUDO} rm -f config/binary
 fi
 
