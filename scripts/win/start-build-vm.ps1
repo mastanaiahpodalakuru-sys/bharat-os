@@ -58,5 +58,5 @@ if ($Headless) {
 }
 
 Write-Host "Starting BHARAT OS Debian 13 Build VM ($MemoryMB MB RAM, $CpuCores vCPUs, WHPX)..."
-Write-Host "SSH forward: ssh -p 2222 bharatdev@localhost"
+Write-Host "SSH forward: ssh -p 2222 mastan@127.0.0.1"
 & $QemuExe @qemuArgs

@@ -8,14 +8,14 @@
 
 | Package | Role | Verification Status |
 | :--- | :--- | :--- |
-| `live-build` | Debian Live ISO construction framework | Pending Debian 13 check |
-| `debootstrap` | Base Debian rootfs bootstrapper | Pending Debian 13 check |
-| `squashfs-tools` | Compressed live filesystem (`filesystem.squashfs`) | Pending Debian 13 check |
+| `live-build` | Debian Live ISO construction framework | Verified `1:20250505+deb13u1` (`trixie/main`) |
+| `debootstrap` | Base Debian rootfs bootstrapper | Verified `1.0.141` (`trixie/main`) |
+| `squashfs-tools` | Compressed live filesystem (`filesystem.squashfs`) | Verified `1:4.6.1-1` (`trixie/main`) |
 | `xorriso` | Hybrid ISO 9660 + El Torito BIOS/UEFI image creation | Pending Debian 13 check |
 | `isolinux` | BIOS live bootloader support | Pending Debian 13 check |
 | `syslinux-common` | Syslinux/ISOLINUX boot modules | Pending Debian 13 check |
 | `grub-pc-bin` | GRUB BIOS boot modules | Pending Debian 13 check |
-| `grub-efi-amd64-bin` | GRUB UEFI 64-bit boot modules | Pending Debian 13 check |
+| `grub-efi-amd64-bin` | GRUB UEFI 64-bit boot modules | Verified `2.12-9+deb13u4` (Installed) |
 | `mtools` | FAT image manipulation for EFI system partition | Pending Debian 13 check |
 | `dosfstools` | `mkfs.vfat` for EFI boot image | Pending Debian 13 check |
 | `apt-cacher-ng` | Local `.deb` proxy cache for incremental builds | Pending Debian 13 check |
