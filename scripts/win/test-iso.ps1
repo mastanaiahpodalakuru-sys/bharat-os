@@ -19,6 +19,8 @@ $ErrorActionPreference = "Stop"
 $QemuExe  = "D:\Tools\QEMU\qemu-system-x86_64.exe"
 $QemuImg  = "D:\Tools\QEMU\qemu-img.exe"
 $OvmfCode = "D:\Tools\QEMU\share\edk2-x86_64-code.fd"
+$OvmfVarsTemplate = "D:\Tools\QEMU\share\edk2-i386-vars.fd"
+$TestVars = "D:\BharatOS-VM\config\bharat-test-vars.fd"
 $TestDisk = "D:\BharatOS-VM\disks\bharat-test-scratch.qcow2"
 
 if (-not (Test-Path $QemuExe)) { throw "QEMU not found at $QemuExe" }
@@ -44,7 +46,12 @@ $qemuArgs = @(
 )
 
 if ($BootMode -eq "uefi") {
-    $qemuArgs += @("-bios", $OvmfCode)
+    if (-not (Test-Path $OvmfCode)) { throw "UEFI firmware not found: $OvmfCode" }
+    if (-not (Test-Path $TestVars)) { Copy-Item -Path $OvmfVarsTemplate -Destination $TestVars }
+    $qemuArgs += @(
+        "-drive", "if=pflash,format=raw,readonly=on,file=$OvmfCode",
+        "-drive", "if=pflash,format=raw,file=$TestVars"
+    )
 }
 
 if ($WithTestDisk) {
