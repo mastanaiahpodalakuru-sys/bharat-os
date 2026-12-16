@@ -32,7 +32,7 @@ $qemuArgs = @(
     "-m", "$MemoryMB",
     "-cdrom", $IsoPath,
     "-boot", "d",
-    "-vga", "virtio",
+    "-vga", "std",
     "-display", "gtk",
     "-device", "qemu-xhci",
     "-device", "usb-tablet",
