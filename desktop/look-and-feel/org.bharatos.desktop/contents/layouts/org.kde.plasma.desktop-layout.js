@@ -15,6 +15,7 @@ kickoff.writeConfig("favoritesPortedToKAstats", "true");
 kickoff.writeConfig("favorites", [
     "bharat-search.desktop",
     "bharat-welcome.desktop",
+    "bharat-languages.desktop",
     "bharat-appstore.desktop",
     "bharat-settings.desktop",
     "bharat-security.desktop",

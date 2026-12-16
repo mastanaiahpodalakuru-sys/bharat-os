@@ -1,0 +1,15 @@
+# BHARAT OS — Phase 7: 13 Indian Languages, Fonts & Fcitx5 Input Methods
+# Supports: Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi,
+# Gujarati, Punjabi, Odia, Assamese, Urdu, and English.
+
+fcitx5
+fcitx5-config-qt
+fcitx5-frontend-all
+fcitx5-m17n
+m17n-db
+fcitx5-varnam
+fonts-indic
+fonts-lohit-beng-assamese
+fonts-lohit-deva-marathi
+fonts-nafees
+fonts-paktype

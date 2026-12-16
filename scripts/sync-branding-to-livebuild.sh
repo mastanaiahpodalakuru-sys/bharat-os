@@ -11,12 +11,13 @@ CHROOT_INC="${REPO_ROOT}/build/live-build/config/includes.chroot"
 
 echo "[sync-branding] Staging BHARAT OS branding assets into live-build chroot overlay..."
 
-# 1. Logos & Pixmaps + User Face Avatar
-mkdir -p "${CHROOT_INC}/usr/share/pixmaps" "${CHROOT_INC}/etc/skel"
+# 1. Logos & Pixmaps + User Face Avatar + Fcitx5 13-language profile
+mkdir -p "${CHROOT_INC}/usr/share/pixmaps" "${CHROOT_INC}/etc/skel/.config/fcitx5"
 cp -f "${REPO_ROOT}/branding/logo/bharat-os-mark.svg" "${CHROOT_INC}/usr/share/pixmaps/bharat-os-mark.svg"
 cp -f "${REPO_ROOT}/branding/logo/png/bharat-os-mark-256.png" "${CHROOT_INC}/usr/share/pixmaps/bharat-os-mark.png"
 cp -f "${REPO_ROOT}/branding/logo/png/bharat-os-mark-128.png" "${CHROOT_INC}/etc/skel/.face.icon"
 cp -f "${REPO_ROOT}/branding/logo/png/bharat-os-mark-128.png" "${CHROOT_INC}/etc/skel/.face"
+cp -f "${REPO_ROOT}/branding/localization/fcitx5-profile" "${CHROOT_INC}/etc/skel/.config/fcitx5/profile"
 
 # 2. Wallpapers
 mkdir -p "${CHROOT_INC}/usr/share/wallpapers"
