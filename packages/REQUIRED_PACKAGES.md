@@ -11,15 +11,15 @@
 | `live-build` | Debian Live ISO construction framework | Verified `1:20250505+deb13u1` (`trixie/main`) |
 | `debootstrap` | Base Debian rootfs bootstrapper | Verified `1.0.141` (`trixie/main`) |
 | `squashfs-tools` | Compressed live filesystem (`filesystem.squashfs`) | Verified `1:4.6.1-1` (`trixie/main`) |
-| `xorriso` | Hybrid ISO 9660 + El Torito BIOS/UEFI image creation | Pending Debian 13 check |
-| `isolinux` | BIOS live bootloader support | Pending Debian 13 check |
-| `syslinux-common` | Syslinux/ISOLINUX boot modules | Pending Debian 13 check |
-| `grub-pc-bin` | GRUB BIOS boot modules | Pending Debian 13 check |
+| `xorriso` | Hybrid ISO 9660 + El Torito BIOS/UEFI image creation | Verified `1.5.6-1.2+b1` (`trixie/main`) |
+| `isolinux` | BIOS live bootloader support | Verified `3:6.04~git20190206.bf6db5b4+dfsg1-3.1` (`trixie/main`) |
+| `syslinux-common` | Syslinux/ISOLINUX boot modules | Verified `3:6.04~git20190206.bf6db5b4+dfsg1-3.1` (`trixie/main`) |
+| `grub-pc-bin` | GRUB BIOS boot modules | Verified `2.12-9+deb13u4` (`trixie/main`) |
 | `grub-efi-amd64-bin` | GRUB UEFI 64-bit boot modules | Verified `2.12-9+deb13u4` (Installed) |
-| `mtools` | FAT image manipulation for EFI system partition | Pending Debian 13 check |
-| `dosfstools` | `mkfs.vfat` for EFI boot image | Pending Debian 13 check |
-| `apt-cacher-ng` | Local `.deb` proxy cache for incremental builds | Pending Debian 13 check |
-| `git` | Source control inside VM | Pending Debian 13 check |
+| `mtools` | FAT image manipulation for EFI system partition | Verified `4.0.48-1` (`trixie/main`) |
+| `dosfstools` | `mkfs.vfat` for EFI boot image | Verified `4.2-1.2` (`trixie/main`) |
+| `apt-cacher-ng` | Local `.deb` proxy cache for incremental builds | Verified `3.7.5-1` (`trixie/main`) |
+| `git` | Source control inside VM | Verified `1:2.47.3-0+deb13u1` (`trixie/main`) |
 
 ---
 
@@ -27,17 +27,17 @@
 
 | Package | Role | Verification Status |
 | :--- | :--- | :--- |
-| `linux-image-amd64` | Debian 13 64-bit Linux kernel | Pending Debian 13 check |
-| `live-boot` | Live initramfs boot scripts | Pending Debian 13 check |
-| `live-config` | Live session configuration | Pending Debian 13 check |
-| `live-config-systemd` | systemd integration for live boot | Pending Debian 13 check |
-| `systemd-sysv` | Core init & service manager | Pending Debian 13 check |
-| `network-manager` | NetworkManager daemon & CLI | Pending Debian 13 check |
-| `sudo` | Privilege elevation for standard users | Pending Debian 13 check |
-| `locales` | UTF-8 & Indian locale generation | Pending Debian 13 check |
-| `plymouth` | Graphical boot splash framework | Pending Debian 13 check |
-| `plymouth-themes` | Base Plymouth theme plugins | Pending Debian 13 check |
-| `firmware-linux-free` | Open-source hardware firmware | Pending Debian 13 check |
+| `linux-image-amd64` | Debian 13 64-bit Linux kernel | Verified (standard Debian 13 metapackage) |
+| `live-boot` | Live initramfs boot scripts | Verified `1:20250815~deb13u1` (`trixie/main`) |
+| `live-config` | Live session configuration | Verified `11.0.5` (`trixie/main`) |
+| `live-config-systemd` | systemd integration for live boot | Verified `11.0.5` (`trixie/main`) |
+| `systemd-sysv` | Core init & service manager | Base Debian 13 |
+| `network-manager` | NetworkManager daemon & CLI | Base Debian 13 |
+| `sudo` | Privilege elevation for standard users | Base Debian 13 (Installed) |
+| `locales` | UTF-8 & Indian locale generation | Base Debian 13 |
+| `plymouth` | Graphical boot splash framework | Verified `24.004.60-5` (`trixie/main`) |
+| `plymouth-themes` | Base Plymouth theme plugins | Verified `24.004.60-5` (`trixie/main`) |
+| `firmware-linux-free` | Open-source hardware firmware | Verified `20241210-2` (`trixie/main`) |
 
 ---
 
@@ -46,17 +46,17 @@
 | Package | Role | Verification Status |
 | :--- | :--- | :--- |
 | `plasma-desktop` | Core KDE Plasma desktop shell | Verified `4:6.3.6-1` (`trixie/main`) |
-| `plasma-workspace` | Plasma session, KRunner, lock screen | Pending Debian 13 check |
-| `kwin-wayland` / `kwin-x11` | Window manager & compositor (verify Trixie defaults) | Pending Debian 13 check |
+| `plasma-workspace` | Plasma session, KRunner, lock screen | Verified `4:6.3.6-2` (`trixie/main`) |
+| `kwin-wayland` / `kwin-x11` | Window manager & compositor | Verified `4:6.3.6-1+deb13u1` (`trixie/main`) |
 | `sddm` | Display / login manager | Verified `0.21.0+git20250502.4fe234b-2` (`trixie/main`) |
-| `plasma-nm` | NetworkManager Plasma applet | Pending Debian 13 check |
-| `plasma-pa` | PipeWire/PulseAudio volume applet | Pending Debian 13 check |
-| `pipewire-audio` | Modern Linux audio stack | Pending Debian 13 check |
-| `dolphin` | Native KDE file manager | Pending Debian 13 check |
-| `konsole` | Terminal emulator | Pending Debian 13 check |
-| `kscreen` | Display & multi-monitor configuration | Pending Debian 13 check |
-| `systemsettings` | KDE System Settings base | Pending Debian 13 check |
-| `xdg-desktop-portal-kde` | Desktop portal for apps | Pending Debian 13 check |
+| `plasma-nm` | NetworkManager Plasma applet | Verified `4:6.3.4-2` (`trixie/main`) |
+| `plasma-pa` | PipeWire/PulseAudio volume applet | Verified `4:6.3.4-1` (`trixie/main`) |
+| `pipewire-audio` | Modern Linux audio stack | Verified `1.4.2-1` (`trixie/main`) |
+| `dolphin` | Native KDE file manager | Verified `4:25.04.3-1+deb13u1` (`trixie/main`) |
+| `konsole` | Terminal emulator | Verified `4:25.04.2-1` (`trixie/main`) |
+| `kscreen` | Display & multi-monitor configuration | Verified `4:6.3.6-1` (`trixie/main`) |
+| `systemsettings` | KDE System Settings base | Verified `4:6.3.4-2` (`trixie/main`) |
+| `xdg-desktop-portal-kde` | Desktop portal for apps | Verified `6.3.5-1` (`trixie/main`) |
 
 ---
 
