@@ -26,6 +26,11 @@ cd "${LB_DIR}"
 chmod +x auto/config auto/build auto/clean
 ${SUDO} chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
 
+# Remove broken config/binary if a prior config left invalid shell syntax
+if [[ -f config/binary ]] && ! sh -n config/binary 2>/dev/null; then
+    ${SUDO} rm -f config/binary
+fi
+
 if [[ "${1:-}" == "--purge-cache" ]]; then
     echo "Cleaning all build stages including package cache..."
     ${SUDO} lb clean --purge
