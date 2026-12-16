@@ -6,6 +6,7 @@ build/live-build/.build/
 build/live-build/local/
 build/live-build/config/includes.chroot/usr/
 build/live-build/config/includes.chroot/etc/calamares/branding/bharatos/
+build/live-build/config/includes.chroot/etc/skel/
 *.iso
 *.iso.sha256
 *.iso.sig

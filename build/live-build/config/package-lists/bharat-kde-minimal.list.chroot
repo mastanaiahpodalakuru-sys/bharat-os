@@ -12,12 +12,17 @@ konsole
 kscreen
 systemsettings
 xdg-desktop-portal-kde
+bluedevil
 python3
 python3-pyqt6
 python3-httpx
+python3-fastapi
+uvicorn
 rsync
+qml6-module-qtquick
 qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
+qml6-module-qtquick-templates
 qml6-module-qtquick-window
 fonts-noto-core
 fonts-noto-ui-core

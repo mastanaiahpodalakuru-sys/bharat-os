@@ -19,7 +19,7 @@ lb config noauto \
 	--mirror-chroot-security "$SECURITY_MIRROR_URL" \
 	--mirror-binary "$MIRROR_URL" \
 	--mirror-binary-security "$SECURITY_MIRROR_URL" \
-	--bootappend-live "boot=live components locales=en_IN.UTF-8 keyboard-layouts=us quiet splash" \
+	--bootappend-live "boot=live components username=bharat user-fullname=\"BHARAT OS User\" locales=en_IN.UTF-8 keyboard-layouts=us quiet splash" \
 	--bootloaders "syslinux,grub-efi" \
 	--binary-images iso-hybrid \
 	--compression xz \

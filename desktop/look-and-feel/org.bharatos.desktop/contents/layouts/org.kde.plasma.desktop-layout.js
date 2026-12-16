@@ -12,6 +12,15 @@ var kickoff = panel.addWidget("org.kde.plasma.kickoff");
 kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("icon", "bharat-start");
 kickoff.writeConfig("favoritesPortedToKAstats", "true");
+kickoff.writeConfig("favorites", [
+    "bharat-search.desktop",
+    "bharat-welcome.desktop",
+    "bharat-appstore.desktop",
+    "bharat-settings.desktop",
+    "bharat-security.desktop",
+    "org.kde.dolphin.desktop",
+    "org.kde.konsole.desktop"
+].join(","));
 kickoff.currentConfigGroup = ["Shortcuts"];
 kickoff.writeConfig("global", "Alt+F1");
 
