@@ -68,7 +68,7 @@
 | `qt6-base-dev` | Qt 6 Core/Widgets/Network/DBus headers | Pending Debian 13 check |
 | `qt6-declarative-dev` | Qt 6 QML / QtQuick development | Pending Debian 13 check |
 | `qml6-module-qtquick-controls` | QtQuick Controls 2 runtime | Verified `6.8.2+dfsg-7` (`trixie/main`) |
-| `python3` / `python3-pyqt6` (or `pyside6`) | Python native Qt 6 bindings | `python3-pyqt6` verified `6.9.0-2` (`trixie/main`) |
+| `python3` / `python3-pyqt6` (or `pyside6`) | Python native Qt 6 bindings | `python3-pyqt6` (`6.9.0-2`), `.qtqml`, `.qtquick` verified (`trixie/main`) |
 | `debhelper` / `dpkg-dev` | Building `.deb` packages for Bharat apps | Pending Debian 13 check |
 
 ---

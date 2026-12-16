@@ -40,6 +40,16 @@ if command -v update-icon-caches >/dev/null 2>&1 && [ -d /usr/share/icons/bharat
     update-icon-caches /usr/share/icons/bharat-icons || true
 fi
 
+# Generate en_IN and all 12 Indian language UTF-8 locales
+if [ -f /etc/locale.gen ] && command -v locale-gen >/dev/null 2>&1; then
+    echo "[bharat-hook] Generating Indian UTF-8 locales..."
+    for loc in en_IN te_IN hi_IN ta_IN kn_IN ml_IN bn_IN mr_IN gu_IN pa_IN or_IN as_IN ur_IN; do
+        grep -q "^${loc} UTF-8" /etc/locale.gen || echo "${loc} UTF-8" >> /etc/locale.gen
+    done
+    locale-gen || true
+    printf 'LANG=en_IN.UTF-8\n' > /etc/default/locale
+fi
+
 # Set default live hostname
 echo "bharatos" > /etc/hostname
 
