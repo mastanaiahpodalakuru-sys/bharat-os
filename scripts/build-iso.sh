@@ -24,7 +24,7 @@ cd "${LB_DIR}"
 
 # Ensure executable bits on live-build scripts & hooks (useful when synced from Windows)
 chmod +x auto/config auto/build auto/clean
-chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
+${SUDO} chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
 
 if [[ "${1:-}" == "--purge-cache" ]]; then
     echo "Cleaning all build stages including package cache..."
