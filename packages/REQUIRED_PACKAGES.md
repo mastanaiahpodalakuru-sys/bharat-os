@@ -45,10 +45,10 @@
 
 | Package | Role | Verification Status |
 | :--- | :--- | :--- |
-| `plasma-desktop` | Core KDE Plasma desktop shell | Pending Debian 13 check |
+| `plasma-desktop` | Core KDE Plasma desktop shell | Verified `4:6.3.6-1` (`trixie/main`) |
 | `plasma-workspace` | Plasma session, KRunner, lock screen | Pending Debian 13 check |
 | `kwin-wayland` / `kwin-x11` | Window manager & compositor (verify Trixie defaults) | Pending Debian 13 check |
-| `sddm` | Display / login manager | Pending Debian 13 check |
+| `sddm` | Display / login manager | Verified `0.21.0+git20250502.4fe234b-2` (`trixie/main`) |
 | `plasma-nm` | NetworkManager Plasma applet | Pending Debian 13 check |
 | `plasma-pa` | PipeWire/PulseAudio volume applet | Pending Debian 13 check |
 | `pipewire-audio` | Modern Linux audio stack | Pending Debian 13 check |
@@ -67,14 +67,14 @@
 | `g++` / `cmake` / `ninja-build` | C++20 native build toolchain | Pending Debian 13 check |
 | `qt6-base-dev` | Qt 6 Core/Widgets/Network/DBus headers | Pending Debian 13 check |
 | `qt6-declarative-dev` | Qt 6 QML / QtQuick development | Pending Debian 13 check |
-| `qml6-module-qtquick-controls` | QtQuick Controls 2 runtime | Pending Debian 13 check |
-| `python3` / `python3-pyqt6` (or `pyside6`) | Python native Qt 6 bindings (verify availability in Trixie) | Pending Debian 13 check |
+| `qml6-module-qtquick-controls` | QtQuick Controls 2 runtime | Verified `6.8.2+dfsg-7` (`trixie/main`) |
+| `python3` / `python3-pyqt6` (or `pyside6`) | Python native Qt 6 bindings | `python3-pyqt6` verified `6.9.0-2` (`trixie/main`) |
 | `debhelper` / `dpkg-dev` | Building `.deb` packages for Bharat apps | Pending Debian 13 check |
 
 ---
 
 ## 5. Security, Installer & Indian Language Packages (Phases 7–9)
 
-* **Installer:** `calamares`, `calamares-settings-debian` (customized under `installer/`), `cryptsetup` (LUKS2)
+* **Installer:** `calamares` (verified `3.3.14-1` in `trixie/main`), `calamares-settings-debian` (customized under `installer/`), `cryptsetup` (LUKS2)
 * **Security:** `apparmor`, `apparmor-utils`, `ufw`, `auditd`, `shim-signed`, `grub-efi-amd64-signed`, `unattended-upgrades`
 * **Localization (13 Languages):** `fcitx5` (or `ibus`), `fcitx5-m17n`, `m17n-db`, `fonts-noto-core`, `fonts-noto-ui-core`, `fonts-lohit-*` / Indic font packages (exact Debian 13 package names to be verified in Phase 2/7).
