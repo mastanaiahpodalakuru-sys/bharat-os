@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1C2541"/><stop offset="100%" stop-color="#0B132B"/></linearGradient></defs>
+  <rect width="240" height="280" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="240" height="6" fill="#FF9933"/>
+  <rect x="0" y="274" width="240" height="6" fill="#138808"/>
+  <circle cx="120" cy="110" r="68" fill="#131C38" stroke="#F4F6F9" stroke-width="3"/>
+  <!-- Dignified suit, tie & spectacles silhouette -->
+  <circle cx="120" cy="94" r="30" fill="#DFCBB2"/>
+  <path d="M74 225 C74 176, 166 176, 166 225 Z" fill="#27345A"/>
+  <polygon points="120,162 111,196 120,210 129,196" fill="#FF9933"/>
+  <rect x="100" y="88" width="16" height="11" rx="3" fill="none" stroke="#0B132B" stroke-width="2.5"/>
+  <rect x="124" y="88" width="16" height="11" rx="3" fill="none" stroke="#0B132B" stroke-width="2.5"/>
+  <line x1="116" y1="93" x2="124" y2="93" stroke="#0B132B" stroke-width="2.5"/>
+  <text x="120" y="256" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#F4F6F9" letter-spacing="1.2">DR. B. R. AMBEDKAR</text>
+</svg>

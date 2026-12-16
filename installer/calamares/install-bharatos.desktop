@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install BHARAT OS
+GenericName=OS Installer
+Comment=Install BHARAT OS to disk with optional encryption
+Exec=pkexec calamares
+Icon=bharat-start
+Terminal=false
+Categories=System;
+StartupNotify=true

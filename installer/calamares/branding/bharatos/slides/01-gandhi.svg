@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1C2541"/><stop offset="100%" stop-color="#0B132B"/></linearGradient></defs>
+  <rect width="240" height="280" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="240" height="6" fill="#FF9933"/>
+  <rect x="0" y="274" width="240" height="6" fill="#138808"/>
+  <circle cx="120" cy="110" r="68" fill="#131C38" stroke="#FF9933" stroke-width="3"/>
+  <!-- Stylized round spectacles & serene silhouette -->
+  <circle cx="120" cy="95" r="32" fill="#E8DCC8"/>
+  <path d="M72 225 C72 178, 168 178, 168 225 Z" fill="#F4F6F9"/>
+  <circle cx="106" cy="94" r="10" fill="none" stroke="#0B132B" stroke-width="2.5"/>
+  <circle cx="134" cy="94" r="10" fill="none" stroke="#0B132B" stroke-width="2.5"/>
+  <line x1="116" y1="94" x2="124" y2="94" stroke="#0B132B" stroke-width="2.5"/>
+  <path d="M112 110 Q120 116 128 110" fill="none" stroke="#0B132B" stroke-width="2" stroke-linecap="round"/>
+  <text x="120" y="256" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#FF9933" letter-spacing="1.5">MAHATMA GANDHI</text>
+</svg>

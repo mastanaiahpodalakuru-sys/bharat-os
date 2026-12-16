@@ -50,6 +50,12 @@ if [ -f /etc/locale.gen ] && command -v locale-gen >/dev/null 2>&1; then
     printf 'LANG=en_IN.UTF-8\n' > /etc/default/locale
 fi
 
+# Replace Debian Calamares desktop entry with Install BHARAT OS
+rm -f /etc/skel/Desktop/install-debian.desktop /usr/share/applications/install-debian.desktop
+if [ -f /etc/calamares/settings.conf ]; then
+    sed -i 's/^branding:.*/branding: bharatos/' /etc/calamares/settings.conf || true
+fi
+
 # Set default live hostname
 echo "bharatos" > /etc/hostname
 

@@ -1,0 +1,10 @@
+# BHARAT OS — Phase 9: Calamares Installer & LUKS2 Partitioning
+calamares
+calamares-settings-debian
+cryptsetup
+dosfstools
+e2fsprogs
+efibootmgr
+grub-efi-amd64
+keyutils
+os-prober

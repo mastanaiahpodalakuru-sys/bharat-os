@@ -13,6 +13,7 @@ kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("icon", "bharat-start");
 kickoff.writeConfig("favoritesPortedToKAstats", "true");
 kickoff.writeConfig("favorites", [
+    "install-bharatos.desktop",
     "bharat-search.desktop",
     "bharat-welcome.desktop",
     "bharat-languages.desktop",

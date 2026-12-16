@@ -49,9 +49,14 @@ mkdir -p "${CHROOT_INC}/usr/share/plasma/look-and-feel"
 rm -rf "${CHROOT_INC}/usr/share/plasma/look-and-feel/org.bharatos.desktop"
 cp -r "${REPO_ROOT}/desktop/look-and-feel/org.bharatos.desktop" "${CHROOT_INC}/usr/share/plasma/look-and-feel/"
 
-# 7. Calamares Installer Branding & Indian Leaders Slideshow
-mkdir -p "${CHROOT_INC}/etc/calamares/branding"
+# 7. Calamares Installer Config, Branding & Indian Leaders Slideshow + Desktop Launcher
+mkdir -p "${CHROOT_INC}/etc/calamares/branding" "${CHROOT_INC}/etc/calamares/modules" "${CHROOT_INC}/usr/share/applications" "${CHROOT_INC}/etc/skel/Desktop"
 rm -rf "${CHROOT_INC}/etc/calamares/branding/bharatos"
 cp -r "${REPO_ROOT}/installer/calamares/branding/bharatos" "${CHROOT_INC}/etc/calamares/branding/"
+cp -f "${REPO_ROOT}/installer/calamares/config/settings.conf" "${CHROOT_INC}/etc/calamares/settings.conf"
+cp -f "${REPO_ROOT}/installer/calamares/config/modules/"*.conf "${CHROOT_INC}/etc/calamares/modules/"
+cp -f "${REPO_ROOT}/installer/calamares/install-bharatos.desktop" "${CHROOT_INC}/usr/share/applications/"
+cp -f "${REPO_ROOT}/installer/calamares/install-bharatos.desktop" "${CHROOT_INC}/etc/skel/Desktop/"
+chmod 755 "${CHROOT_INC}/etc/skel/Desktop/install-bharatos.desktop"
 
 echo "[sync-branding] Done staging BHARAT OS assets."

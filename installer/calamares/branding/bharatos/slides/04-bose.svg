@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1C2541"/><stop offset="100%" stop-color="#0B132B"/></linearGradient></defs>
+  <rect width="240" height="280" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="240" height="6" fill="#FF9933"/>
+  <rect x="0" y="274" width="240" height="6" fill="#138808"/>
+  <circle cx="120" cy="110" r="68" fill="#131C38" stroke="#FF9933" stroke-width="3"/>
+  <circle cx="120" cy="96" r="29" fill="#E4D2BA"/>
+  <!-- Iconic cap & spectacles silhouette -->
+  <path d="M88 82 Q120 60 152 82 L146 72 Q120 66 94 72 Z" fill="#4A5D3F"/>
+  <path d="M74 225 C74 176, 166 176, 166 225 Z" fill="#4A5D3F"/>
+  <circle cx="107" cy="95" r="8.5" fill="none" stroke="#0B132B" stroke-width="2.2"/>
+  <circle cx="133" cy="95" r="8.5" fill="none" stroke="#0B132B" stroke-width="2.2"/>
+  <line x1="115.5" y1="95" x2="124.5" y2="95" stroke="#0B132B" stroke-width="2.2"/>
+  <text x="120" y="256" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#FF9933" letter-spacing="1.2">NETAJI S. C. BOSE</text>
+</svg>

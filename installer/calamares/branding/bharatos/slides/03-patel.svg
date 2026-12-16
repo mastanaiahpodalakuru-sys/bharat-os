@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1C2541"/><stop offset="100%" stop-color="#0B132B"/></linearGradient></defs>
+  <rect width="240" height="280" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="240" height="6" fill="#FF9933"/>
+  <rect x="0" y="274" width="240" height="6" fill="#138808"/>
+  <circle cx="120" cy="110" r="68" fill="#131C38" stroke="#1EA83C" stroke-width="3"/>
+  <circle cx="120" cy="95" r="30" fill="#DFCBB2"/>
+  <path d="M72 225 C72 175, 168 175, 168 225 Z" fill="#F4F6F9"/>
+  <path d="M84 195 Q120 175 156 195" fill="none" stroke="#FF9933" stroke-width="8" stroke-linecap="round"/>
+  <path d="M108 104 Q120 100 132 104" fill="none" stroke="#33416B" stroke-width="3" stroke-linecap="round"/>
+  <text x="120" y="256" font-family="Noto Sans, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#1EA83C" letter-spacing="1.2">SARDAR PATEL</text>
+</svg>
