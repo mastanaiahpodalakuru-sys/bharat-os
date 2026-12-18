@@ -1,0 +1,7 @@
+Origin: BharatOS
+Label: BharatOS
+Codename: trixie
+Architectures: amd64 source
+Components: main
+Description: Official signed package repository for BHARAT OS (Ganadhipa M.S Softwares Technologies Pvt Ltd)
+SignWith: __BHARAT_GPG_KEY_ID__

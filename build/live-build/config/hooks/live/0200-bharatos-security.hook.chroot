@@ -1,0 +1,43 @@
+#!/bin/sh
+set -e
+
+# BHARAT OS — Phase 8 Security Baseline Hook
+# Configures UFW firewall defaults, AppArmor, auditd, and unattended-upgrades.
+
+echo "[bharat-security] Configuring Phase 8 security defaults..."
+
+# 1. Configure UFW Firewall (deny incoming, allow outgoing)
+if command -v ufw >/dev/null 2>&1; then
+    ufw default deny incoming || true
+    ufw default allow outgoing || true
+    # Enable UFW configuration without failing if kernel netfilter is unavailable inside chroot
+    ufw --force enable || true
+    if [ -f /etc/ufw/ufw.conf ]; then
+        sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+    fi
+fi
+
+# 2. Enable security services (if systemd is installed)
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable ufw.service 2>/dev/null || true
+    systemctl enable apparmor.service 2>/dev/null || true
+    systemctl enable auditd.service 2>/dev/null || true
+    systemctl enable unattended-upgrades.service 2>/dev/null || true
+fi
+
+# 3. Validate auditd rules syntax if augenrules exists
+if command -v augenrules >/dev/null 2>&1 && [ -d /etc/audit/rules.d ]; then
+    augenrules --check 2>/dev/null || true
+fi
+
+# 4. Parse-check AppArmor profile
+if command -v apparmor_parser >/dev/null 2>&1 && [ -f /etc/apparmor.d/usr.bin.bharat-search-api ]; then
+    apparmor_parser -Q /etc/apparmor.d/usr.bin.bharat-search-api 2>/dev/null || true
+fi
+
+# 5. Restrict home directory template permissions (standard non-root privacy)
+if [ -f /etc/adduser.conf ]; then
+    sed -i 's/^DIR_MODE=.*/DIR_MODE=0750/' /etc/adduser.conf || true
+fi
+
+echo "[bharat-security] Security baseline hook complete."

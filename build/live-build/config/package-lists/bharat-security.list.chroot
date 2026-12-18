@@ -1,0 +1,10 @@
+# BHARAT OS — Phase 8: Security, Secure Boot, Auditing & Automatic Updates
+apparmor-profiles
+apparmor-profiles-extra
+auditd
+audispd-plugins
+grub-efi-amd64-signed
+libpam-pwquality
+mokutil
+shim-signed
+unattended-upgrades

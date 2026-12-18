@@ -1,0 +1,19 @@
+# AppArmor profile for Bharat Search FastAPI Service
+#include <tunables/global>
+
+profile bharat-search-api /usr/bin/uvicorn flags=(attach_disconnected, complain) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  #include <abstractions/python>
+  #include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+
+  /usr/bin/python3* ix,
+  /usr/bin/uvicorn r,
+  /usr/lib/bharatos/bharat-search/** r,
+  owner @{HOME}/.local/share/bharatos/** rwk,
+  owner @{HOME}/.config/bharatos/** r,
+  /tmp/** rwk,
+}

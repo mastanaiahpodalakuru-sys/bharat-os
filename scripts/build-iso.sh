@@ -12,6 +12,7 @@ LB_DIR="${REPO_ROOT}/build/live-build"
 "${SCRIPT_DIR}/verify-packages.sh"
 "${SCRIPT_DIR}/sync-branding-to-livebuild.sh"
 "${SCRIPT_DIR}/sync-apps-to-livebuild.sh"
+"${SCRIPT_DIR}/sync-security-to-livebuild.sh"
 
 if [[ $EUID -ne 0 ]]; then
     echo "Note: live-build requires root privileges inside the build VM (using sudo)."
@@ -52,8 +53,15 @@ echo "Starting ISO build..."
 ${SUDO} lb build
 
 ISO_FILE="$(find "${LB_DIR}" -maxdepth 1 -name '*.iso' -print -quit || true)"
+PKG_MANIFEST="$(find "${LB_DIR}" -maxdepth 1 -name '*.packages' -print -quit || true)"
 if [[ -n "${ISO_FILE}" && -f "${ISO_FILE}" ]]; then
     sha256sum "${ISO_FILE}" > "${ISO_FILE}.sha256"
+    if [[ -n "${PKG_MANIFEST}" && -f "${PKG_MANIFEST}" ]]; then
+        python3 "${SCRIPT_DIR}/generate-sbom.py" \
+            --manifest "${PKG_MANIFEST}" \
+            --iso "${ISO_FILE}" \
+            --output "${REPO_ROOT}/releases/bharat-os-1.0-dev-amd64.sbom.json"
+    fi
     echo "=== Build Complete ==="
     echo "ISO: ${ISO_FILE}"
     echo "SHA-256: $(cat "${ISO_FILE}.sha256")"

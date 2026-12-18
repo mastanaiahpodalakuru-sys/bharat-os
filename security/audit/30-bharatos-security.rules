@@ -1,0 +1,17 @@
+# BHARAT OS — auditd Security Event Rules
+# Monitor identity, privilege escalation, MAC, and firewall configuration changes.
+
+-w /etc/passwd -p wa -k bharat_identity
+-w /etc/group -p wa -k bharat_identity
+-w /etc/shadow -p wa -k bharat_identity
+-w /etc/gshadow -p wa -k bharat_identity
+
+-w /etc/sudoers -p wa -k bharat_priv_esc
+-w /etc/sudoers.d/ -p wa -k bharat_priv_esc
+
+-w /etc/apparmor/ -p wa -k bharat_mac
+-w /etc/apparmor.d/ -p wa -k bharat_mac
+-w /etc/ufw/ -p wa -k bharat_firewall
+
+-w /usr/bin/sudo -p x -k bharat_sudo_exec
+-w /usr/bin/pkexec -p x -k bharat_polkit_exec

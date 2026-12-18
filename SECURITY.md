@@ -8,20 +8,20 @@
 
 ---
 
-## 2. Distribution Security Baseline (Planned for Phase 8)
+## 2. Distribution Security Baseline (Phase 8 Implemented)
 
 | Control | Implementation Target |
 | :--- | :--- |
-| **Signed Repositories** | GPG-signed `Release` / `InRelease` APT metadata; `apt-secure` verification enforced |
-| **Mandatory Access Control** | **AppArmor** enabled in kernel (`apparmor=1 security=apparmor`) with profiles for core apps & network services |
-| **Firewall** | **UFW** (backed by `nftables`) enabled by default: deny incoming, allow outgoing |
-| **Secure Boot** | Compatible with Debian `shim-signed` + `grub-efi-amd64-signed` UEFI boot chain |
-| **Full Disk Encryption** | **LUKS2** encryption offered as a first-class option during Calamares installation |
-| **Privilege Separation** | Standard non-root user account created at install; `sudo` / Polkit authentication required for administrative tasks |
-| **Security Updates** | Signed security updates via Debian security repo + Bharat OS signed repo, surfaced in Bharat Update Manager |
-| **Logging & Auditing** | Persistent `systemd-journald` + `auditd` security event rules surfaced in Bharat Security Center |
-| **Recovery** | GRUB recovery entry, live ISO rescue mode, and documented restore workflow via Bharat Backup |
-| **SBOM** | Software Bill of Materials generated per ISO release (SPDX / CycloneDX from `dpkg-query` manifest) |
+| **Signed Repositories** | GPG-signed `Release` / `InRelease` APT metadata via `reprepro` (`infrastructure/apt-repo/` + `scripts/sign-apt-repo.sh` using offline `BHARAT_GPG_KEY_ID`) |
+| **Mandatory Access Control** | **AppArmor** enabled in kernel (`apparmor=1 security=apparmor`) with `apparmor-profiles`, `apparmor-profiles-extra`, and custom profile `security/apparmor/usr.bin.bharat-search-api` |
+| **Firewall** | **UFW** enabled in `0200-bharatos-security.hook.chroot`: deny incoming, allow outgoing |
+| **Secure Boot** | Bundled Debian `shim-signed`, `grub-efi-amd64-signed`, and `mokutil` |
+| **Full Disk Encryption** | **LUKS2** encryption enabled in Calamares (`partition.conf` + `cryptsetup` + Plymouth LUKS prompt) |
+| **Privilege Separation** | Standard non-root user account created at install; `sudo` / Polkit authentication required; `libpam-pwquality` + `DIR_MODE=0750` + kernel `sysctl` hardening (`99-bharatos-hardening.conf`) |
+| **Security Updates** | Automatic security updates via `unattended-upgrades` (`51bharatos-unattended-upgrades`, `20auto-upgrades`), surfaced in **Bharat Update Manager** |
+| **Logging & Auditing** | Persistent `systemd-journald` (`99-bharatos-persistent.conf`) + `auditd` rules (`30-bharatos-security.rules`) surfaced in **Bharat Security Center** |
+| **Recovery** | Documented GRUB rescue, LUKS unlock, firewall/AppArmor reset, and `dpkg --verify` workflows in [documentation/RECOVERY.md](documentation/RECOVERY.md) |
+| **SBOM** | Automated SPDX-2.3 JSON Software Bill of Materials generated per ISO build via `scripts/generate-sbom.py` |
 
 ---
 

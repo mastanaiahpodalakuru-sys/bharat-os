@@ -7,6 +7,11 @@ build/live-build/local/
 build/live-build/config/includes.chroot/usr/
 build/live-build/config/includes.chroot/etc/calamares/
 build/live-build/config/includes.chroot/etc/skel/
+build/live-build/config/includes.chroot/etc/sysctl.d/
+build/live-build/config/includes.chroot/etc/audit/
+build/live-build/config/includes.chroot/etc/systemd/
+build/live-build/config/includes.chroot/etc/apparmor.d/
+build/live-build/config/includes.chroot/etc/apt/
 *.iso
 *.iso.sha256
 *.iso.sig
