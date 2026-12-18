@@ -12,51 +12,74 @@ Window {
 
     property string backupStatus: ""
 
-    ColumnLayout {
+    Rectangle {
         anchors.fill: parent
-        anchors.margins: 24
-        spacing: 14
+        color: BharatPalette.midnightNavy
 
-        Text { text: "Bharat Backup"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
-        Text { text: "Create verified snapshot backups and schedule daily systemd timers."; color: BharatPalette.mutedSilver; font.pixelSize: 12 }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 14
 
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            rowSpacing: 10
-            columnSpacing: 12
-
-            Text { text: "Source Folder / File:"; color: BharatPalette.ivory; font.pixelSize: 13 }
-            TextField { id: srcField; Layout.fillWidth: true; text: backupBackend.sourcePath }
-
-            Text { text: "Backup Destination:"; color: BharatPalette.ivory; font.pixelSize: 13 }
-            TextField { id: dstField; Layout.fillWidth: true; text: backupBackend.destinationPath }
-        }
-
-        RowLayout {
-            spacing: 12
-            Button {
-                text: "Run Verified Snapshot Now"
-                onClicked: backupStatus = backupBackend.runBackup(srcField.text, dstField.text)
+            RowLayout {
+                spacing: 12
+                Image {
+                    source: BharatAppIcon
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    fillMode: Image.PreserveAspectFit
+                }
+                ColumnLayout {
+                    Text { text: "Bharat Backup"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
+                    Text { text: "Create verified snapshot backups and schedule daily systemd timers."; color: BharatPalette.mutedSilver; font.pixelSize: 12 }
+                }
             }
-            Button {
-                text: "Enable Daily Timer"
-                onClicked: backupStatus = backupBackend.enableDailySchedule(srcField.text, dstField.text)
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                rowSpacing: 10
+                columnSpacing: 12
+
+                Text { text: "Source Folder / File:"; color: BharatPalette.ivory; font.pixelSize: 13 }
+                TextField { id: srcField; Layout.fillWidth: true; text: backupBackend.sourcePath; color: BharatPalette.ivory }
+
+                Text { text: "Backup Destination:"; color: BharatPalette.ivory; font.pixelSize: 13 }
+                TextField { id: dstField; Layout.fillWidth: true; text: backupBackend.destinationPath; color: BharatPalette.ivory }
             }
-        }
 
-        Text { text: backupStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12; wrapMode: Text.WordWrap }
+            RowLayout {
+                spacing: 12
+                Button {
+                    text: "Run Verified Snapshot Now"
+                    onClicked: backupStatus = backupBackend.runBackup(srcField.text, dstField.text)
+                }
+                Button {
+                    text: "Enable Daily Timer"
+                    onClicked: backupStatus = backupBackend.enableDailySchedule(srcField.text, dstField.text)
+                }
+            }
 
-        ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            TextArea {
-                readOnly: true
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 11
-                text: backupBackend.logText
-                color: BharatPalette.ivory
-                background: Rectangle { color: BharatPalette.deepIndigo; radius: 8 }
+            Text { text: backupStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12; wrapMode: Text.WordWrap }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: BharatPalette.deepIndigo
+                border.color: BharatPalette.borderNavy
+                ScrollView {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    TextArea {
+                        readOnly: true
+                        font.family: "Noto Sans Mono"
+                        font.pixelSize: 11
+                        text: backupBackend.logText
+                        color: BharatPalette.ivory
+                        background: Item {}
+                    }
+                }
             }
         }
     }

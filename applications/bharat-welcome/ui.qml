@@ -12,6 +12,10 @@ Window {
 
     property string statusMsg: ""
 
+    Rectangle {
+        anchors.fill: parent
+        color: BharatPalette.midnightNavy
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -35,6 +39,13 @@ Window {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 16
+
+                Image {
+                    source: BharatAppIcon
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    fillMode: Image.PreserveAspectFit
+                }
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -157,5 +168,6 @@ Window {
                 }
             }
         }
+    }
     }
 }

@@ -12,48 +12,70 @@ Window {
 
     property string cfgStatus: ""
 
-    ColumnLayout {
+    Rectangle {
         anchors.fill: parent
-        anchors.margins: 22
-        spacing: 12
+        color: BharatPalette.midnightNavy
 
-        Text { text: "Bharat AI Assistant"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 22
+            spacing: 12
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            TextField { id: epField; Layout.fillWidth: true; text: aiBackend.endpoint; placeholderText: "Ollama / OpenAI-compatible URL" }
-            TextField { id: mdlField; Layout.preferredWidth: 160; text: aiBackend.modelName; placeholderText: "Model" }
-            Button { text: "Save"; onClicked: cfgStatus = aiBackend.saveEndpoint(epField.text, mdlField.text) }
-        }
-
-        ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            TextArea {
-                readOnly: true
-                wrapMode: TextArea.Wrap
-                text: aiBackend.transcript
-                color: BharatPalette.ivory
-                background: Rectangle { color: BharatPalette.deepIndigo; radius: 8 }
+            RowLayout {
+                spacing: 12
+                Image {
+                    source: BharatAppIcon
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    fillMode: Image.PreserveAspectFit
+                }
+                Text { text: "Bharat AI Assistant"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
             }
-        }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            TextField {
-                id: promptField
+            RowLayout {
                 Layout.fillWidth: true
-                placeholderText: "Ask Bharat AI anything about your Linux OS, productivity, or coding..."
-                onAccepted: { aiBackend.ask(promptField.text); promptField.text = "" }
+                spacing: 8
+                TextField { id: epField; Layout.fillWidth: true; text: aiBackend.endpoint; color: BharatPalette.ivory; placeholderText: "Ollama / OpenAI-compatible URL" }
+                TextField { id: mdlField; Layout.preferredWidth: 160; text: aiBackend.modelName; color: BharatPalette.ivory; placeholderText: "Model" }
+                Button { text: "Save"; onClicked: cfgStatus = aiBackend.saveEndpoint(epField.text, mdlField.text) }
             }
-            Button {
-                text: "Send"
-                onClicked: { aiBackend.ask(promptField.text); promptField.text = "" }
-            }
-        }
 
-        Text { text: cfgStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: BharatPalette.deepIndigo
+                border.color: BharatPalette.borderNavy
+                ScrollView {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    TextArea {
+                        readOnly: true
+                        wrapMode: TextArea.Wrap
+                        text: aiBackend.transcript
+                        color: BharatPalette.ivory
+                        background: Item {}
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                TextField {
+                    id: promptField
+                    Layout.fillWidth: true
+                    color: BharatPalette.ivory
+                    placeholderText: "Ask Bharat AI anything about your Linux OS, productivity, or coding..."
+                    onAccepted: { aiBackend.ask(promptField.text); promptField.text = "" }
+                }
+                Button {
+                    text: "Send"
+                    onClicked: { aiBackend.ask(promptField.text); promptField.text = "" }
+                }
+            }
+
+            Text { text: cfgStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
+        }
     }
 }

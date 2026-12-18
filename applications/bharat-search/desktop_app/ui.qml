@@ -10,47 +10,69 @@ Window {
     title: "Bharat Search — BHARAT OS"
     color: BharatPalette.midnightNavy
 
-    ColumnLayout {
+    Rectangle {
         anchors.fill: parent
-        anchors.margins: 24
-        spacing: 14
+        color: BharatPalette.midnightNavy
 
-        Text { text: "BHARAT SEARCH"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 14
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            TextField {
-                id: queryField
+            RowLayout {
+                spacing: 12
+                Image {
+                    source: BharatAppIcon
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    fillMode: Image.PreserveAspectFit
+                }
+                Text { text: "BHARAT SEARCH"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
+            }
+
+            RowLayout {
                 Layout.fillWidth: true
-                placeholderText: "Search Indian government services, education, news, web..."
-                onAccepted: searchBackend.search(queryField.text, catCombo.currentText, langCombo.currentText)
+                spacing: 10
+                TextField {
+                    id: queryField
+                    Layout.fillWidth: true
+                    color: BharatPalette.ivory
+                    placeholderText: "Search Indian government services, education, news, web..."
+                    onAccepted: searchBackend.search(queryField.text, catCombo.currentText, langCombo.currentText)
+                }
+                ComboBox { id: catCombo; model: searchBackend.categories }
+                ComboBox { id: langCombo; model: ["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "ml-IN", "bn-IN", "mr-IN", "gu-IN", "pa-IN", "or-IN", "as-IN", "ur-IN"] }
+                Button {
+                    text: "Search"
+                    onClicked: searchBackend.search(queryField.text, catCombo.currentText, langCombo.currentText)
+                }
             }
-            ComboBox { id: catCombo; model: searchBackend.categories }
-            ComboBox { id: langCombo; model: ["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "ml-IN", "bn-IN", "mr-IN", "gu-IN", "pa-IN", "or-IN", "as-IN", "ur-IN"] }
-            Button {
-                text: "Search"
-                onClicked: searchBackend.search(queryField.text, catCombo.currentText, langCombo.currentText)
+
+            Text {
+                Layout.fillWidth: true
+                text: searchBackend.disclosure
+                color: BharatPalette.saffron
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
             }
-        }
 
-        Text {
-            Layout.fillWidth: true
-            text: searchBackend.disclosure
-            color: BharatPalette.saffron
-            font.pixelSize: 12
-            wrapMode: Text.WordWrap
-        }
-
-        ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            TextArea {
-                readOnly: true
-                wrapMode: TextArea.Wrap
-                text: searchBackend.resultsText
-                color: BharatPalette.ivory
-                background: Rectangle { color: BharatPalette.deepIndigo; radius: 8 }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: BharatPalette.deepIndigo
+                border.color: BharatPalette.borderNavy
+                ScrollView {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    TextArea {
+                        readOnly: true
+                        wrapMode: TextArea.Wrap
+                        text: searchBackend.resultsText
+                        color: BharatPalette.ivory
+                        background: Item {}
+                    }
+                }
             }
         }
     }
