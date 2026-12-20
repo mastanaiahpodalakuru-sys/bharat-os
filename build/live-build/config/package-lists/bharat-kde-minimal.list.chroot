@@ -20,6 +20,9 @@ python3-pyqt6.qtquick
 python3-pyqt6.qtsvg
 python3-httpx
 python3-fastapi
+python3-secretstorage
+libsecret-tools
+kwallet6
 uvicorn
 rsync
 qml6-module-qtquick

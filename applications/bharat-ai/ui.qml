@@ -5,7 +5,7 @@ import QtQuick.Window 2.15
 
 Window {
     width: 880
-    height: 600
+    height: 620
     visible: true
     title: "Bharat AI Assistant — BHARAT OS"
     color: BharatPalette.midnightNavy
@@ -35,9 +35,30 @@ Window {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                TextField { id: epField; Layout.fillWidth: true; text: aiBackend.endpoint; color: BharatPalette.ivory; placeholderText: "Ollama / OpenAI-compatible URL" }
+                TextField { id: epField; Layout.fillWidth: true; text: aiBackend.endpoint; color: BharatPalette.ivory; placeholderText: "https://... or http://127.0.0.1:11434/api/generate" }
                 TextField { id: mdlField; Layout.preferredWidth: 160; text: aiBackend.modelName; color: BharatPalette.ivory; placeholderText: "Model" }
-                Button { text: "Save"; onClicked: cfgStatus = aiBackend.saveEndpoint(epField.text, mdlField.text) }
+                Button { text: "Save Endpoint"; onClicked: cfgStatus = aiBackend.saveEndpoint(epField.text, mdlField.text) }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                TextField {
+                    id: keyField
+                    Layout.fillWidth: true
+                    echoMode: TextInput.Password
+                    color: BharatPalette.ivory
+                    placeholderText: aiBackend.hasApiKey ? "API key stored securely in KWallet / Secret Service (enter new to replace)" : "Optional remote API key (stored in KWallet / Secret Service, never plaintext)"
+                }
+                Button {
+                    text: "Save Key"
+                    onClicked: { cfgStatus = aiBackend.saveApiKey(keyField.text); keyField.text = "" }
+                }
+                Button {
+                    text: "Clear Key"
+                    enabled: aiBackend.hasApiKey
+                    onClicked: cfgStatus = aiBackend.clearApiKey()
+                }
             }
 
             Rectangle {
@@ -75,7 +96,7 @@ Window {
                 }
             }
 
-            Text { text: cfgStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
+            Text { text: cfgStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12; wrapMode: Text.WordWrap }
         }
     }
 }

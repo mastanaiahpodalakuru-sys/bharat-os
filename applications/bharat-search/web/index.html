@@ -125,6 +125,7 @@
       margin-bottom: 12px;
     }
     .result-card a { color: var(--saffron); font-size: 1.05rem; font-weight: 600; text-decoration: none; }
+    .result-card .blocked-link { color: var(--muted); font-size: 1.05rem; font-weight: 600; }
     .result-card .meta { font-size: 0.8rem; color: var(--green-bright); margin: 3px 0 6px; }
     .result-card p { margin: 0; font-size: 0.92rem; color: var(--ivory); line-height: 1.45; }
   </style>
@@ -193,6 +194,21 @@
     const resEl = document.getElementById("results");
     const discEl = document.getElementById("disclosure");
 
+    function sanitizeHttpUrl(rawUrl) {
+      if (typeof rawUrl !== "string" || !rawUrl.trim()) {
+        return null;
+      }
+      try {
+        const parsed = new URL(rawUrl.trim(), window.location.origin);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          return parsed.href;
+        }
+      } catch (_err) {
+        return null;
+      }
+      return null;
+    }
+
     CATEGORIES.forEach(cat => {
       const btn = document.createElement("button");
       btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
@@ -217,20 +233,45 @@
       const resp = await fetch(url);
       const data = await resp.json();
       discEl.style.display = "block";
-      discEl.textContent = `Provider: ${data.provider_used} — ${data.disclosure}`;
-      resEl.innerHTML = "";
+      discEl.textContent = `Provider: ${data.provider_used || "Unknown"} — ${data.disclosure || ""}`;
+      resEl.replaceChildren();
       if (!data.results || data.results.length === 0) {
-        resEl.innerHTML = "<p style='color:#A9B4C9'>No matching results found for this category/query.</p>";
+        const emptyMsg = document.createElement("p");
+        emptyMsg.style.color = "#A9B4C9";
+        emptyMsg.textContent = "No matching results found for this category/query.";
+        resEl.appendChild(emptyMsg);
         return;
       }
       data.results.forEach(item => {
         const card = document.createElement("div");
         card.className = "result-card";
-        card.innerHTML = `
-          <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-          <div class="meta">${item.source_domain} · ${item.category}${item.is_indian_focus ? " · India Focus" : ""}</div>
-          <p>${item.snippet}</p>
-        `;
+
+        const safeHref = sanitizeHttpUrl(item.url);
+        if (safeHref) {
+          const link = document.createElement("a");
+          link.href = safeHref;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = item.title || safeHref;
+          card.appendChild(link);
+        } else {
+          const blocked = document.createElement("span");
+          blocked.className = "blocked-link";
+          blocked.textContent = `${item.title || "Untitled"} [blocked unsafe URL]`;
+          card.appendChild(blocked);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const domain = item.source_domain || "";
+        const category = item.category || "all";
+        meta.textContent = `${domain} · ${category}${item.is_indian_focus ? " · India Focus" : ""}`;
+        card.appendChild(meta);
+
+        const snippet = document.createElement("p");
+        snippet.textContent = item.snippet || "";
+        card.appendChild(snippet);
+
         resEl.appendChild(card);
       });
     }
@@ -240,7 +281,7 @@
       if (!val) { sugEl.style.display = "none"; return; }
       const resp = await fetch(`/api/v1/suggest?q=${encodeURIComponent(val)}`);
       const data = await resp.json();
-      sugEl.innerHTML = "";
+      sugEl.replaceChildren();
       (data.suggestions || []).forEach(s => {
         const row = document.createElement("div");
         row.textContent = s;
