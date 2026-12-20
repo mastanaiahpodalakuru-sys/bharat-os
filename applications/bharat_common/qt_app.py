@@ -1,11 +1,11 @@
-"""QML / PyQt6 bootstrap helper shared across all BHARAT OS native desktop apps."""
+"""QML / PyQt6 bootstrap and safe background worker helpers for BHARAT OS."""
 
 from __future__ import annotations
 
 import os
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Callable, Optional
 
 from . import PALETTE
 
@@ -64,6 +64,54 @@ def _build_midnight_palette():
     pal.setColor(QPalette.ColorRole.ToolTipBase, navy)
     pal.setColor(QPalette.ColorRole.ToolTipText, ivory)
     return pal
+
+
+def run_in_worker(
+    owner: Any,
+    fn: Callable[[], Any],
+    on_success: Callable[[Any], None],
+    on_error: Optional[Callable[[str], None]] = None,
+) -> Any:
+    """Execute a blocking callable in a QThread and deliver results on the owner's Qt thread."""
+    from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
+
+    class _Worker(QObject):
+        finished = pyqtSignal(object)
+        failed = pyqtSignal(str)
+        done = pyqtSignal()
+
+        def __init__(self, target: Callable[[], Any]) -> None:
+            super().__init__()
+            self._target = target
+
+        @pyqtSlot()
+        def run(self) -> None:
+            try:
+                result = self._target()
+                self.finished.emit(result)
+            except Exception as exc:  # noqa: BLE001
+                self.failed.emit(str(exc))
+            finally:
+                self.done.emit()
+
+    if not hasattr(owner, "_active_workers"):
+        owner._active_workers = set()
+
+    thread = QThread(owner)
+    worker = _Worker(fn)
+    worker.moveToThread(thread)
+    pair = (thread, worker)
+    owner._active_workers.add(pair)
+
+    thread.started.connect(worker.run)
+    worker.finished.connect(on_success)
+    if on_error is not None:
+        worker.failed.connect(on_error)
+    worker.done.connect(thread.quit)
+    thread.finished.connect(worker.deleteLater)
+    thread.finished.connect(lambda: owner._active_workers.discard(pair))
+    thread.start()
+    return thread
 
 
 def launch_qml_app(

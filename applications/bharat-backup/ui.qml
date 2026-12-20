@@ -51,16 +51,18 @@ Window {
             RowLayout {
                 spacing: 12
                 Button {
-                    text: "Run Verified Snapshot Now"
-                    onClicked: backupStatus = backupBackend.runBackup(srcField.text, dstField.text)
+                    text: backupBackend.busy ? "Running..." : "Run Verified Snapshot Now"
+                    enabled: !backupBackend.busy
+                    onClicked: backupBackend.runBackup(srcField.text, dstField.text)
                 }
                 Button {
                     text: "Enable Daily Timer"
-                    onClicked: backupStatus = backupBackend.enableDailySchedule(srcField.text, dstField.text)
+                    enabled: !backupBackend.busy
+                    onClicked: backupBackend.enableDailySchedule(srcField.text, dstField.text)
                 }
             }
 
-            Text { text: backupStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12; wrapMode: Text.WordWrap }
+            Text { text: backupBackend.statusText; color: BharatPalette.indianGreenBright; font.pixelSize: 12; wrapMode: Text.WordWrap }
 
             Rectangle {
                 Layout.fillWidth: true

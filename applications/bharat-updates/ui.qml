@@ -49,8 +49,8 @@ Window {
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
                     }
-                    Button { text: "Check Now"; onClicked: opStatus = updateBackend.refreshMetadata() }
-                    Button { text: "Install Signed Updates"; onClicked: opStatus = updateBackend.applyUpdates() }
+                    Button { text: "Check Now"; enabled: !updateBackend.busy; onClicked: updateBackend.refreshMetadata() }
+                    Button { text: "Install Signed Updates"; enabled: !updateBackend.busy; onClicked: updateBackend.applyUpdates() }
                 }
             }
 
@@ -74,7 +74,7 @@ Window {
                 }
             }
 
-            Text { text: opStatus; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
+            Text { text: updateBackend.statusText; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
         }
     }
 }

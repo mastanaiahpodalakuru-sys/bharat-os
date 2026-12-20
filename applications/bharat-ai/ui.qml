@@ -87,11 +87,13 @@ Window {
                     id: promptField
                     Layout.fillWidth: true
                     color: BharatPalette.ivory
-                    placeholderText: "Ask Bharat AI anything about your Linux OS, productivity, or coding..."
+                    enabled: !aiBackend.busy
+                    placeholderText: aiBackend.busy ? "Bharat AI is responding..." : "Ask Bharat AI anything about your Linux OS, productivity, or coding..."
                     onAccepted: { aiBackend.ask(promptField.text); promptField.text = "" }
                 }
                 Button {
-                    text: "Send"
+                    text: aiBackend.busy ? "Working..." : "Send"
+                    enabled: !aiBackend.busy
                     onClicked: { aiBackend.ask(promptField.text); promptField.text = "" }
                 }
             }

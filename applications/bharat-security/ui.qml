@@ -35,7 +35,7 @@ Window {
                     Text { text: "Bharat Security Center"; color: BharatPalette.ivory; font.pixelSize: 24; font.weight: Font.Bold }
                     Text { text: "AppArmor, Firewall, Disk Encryption, Secure Boot, Audit Logs & SBOM"; color: BharatPalette.mutedSilver; font.pixelSize: 12 }
                 }
-                Button { text: "Refresh"; onClicked: securityBackend.refresh() }
+                Button { text: "Refresh"; enabled: !securityBackend.busy; onClicked: securityBackend.refresh() }
             }
 
             GridLayout {
@@ -70,9 +70,9 @@ Window {
 
             RowLayout {
                 spacing: 12
-                Button { text: "Enable UFW Firewall (Admin)"; onClicked: actionFeedback = securityBackend.enableFirewall() }
-                Button { text: "Export SBOM (SPDX JSON)"; onClicked: actionFeedback = securityBackend.exportSbom() }
-                Text { Layout.fillWidth: true; text: actionFeedback; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
+                Button { text: "Enable UFW Firewall (Admin)"; enabled: !securityBackend.busy; onClicked: securityBackend.enableFirewall() }
+                Button { text: "Export SBOM (SPDX JSON)"; enabled: !securityBackend.busy; onClicked: securityBackend.exportSbom() }
+                Text { Layout.fillWidth: true; text: securityBackend.statusText; color: BharatPalette.indianGreenBright; font.pixelSize: 12 }
             }
 
             Text { text: "Recent System & Security Warning Logs (journald)"; color: BharatPalette.ivory; font.pixelSize: 14; font.weight: Font.DemiBold }

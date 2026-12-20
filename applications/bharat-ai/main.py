@@ -1,4 +1,4 @@
-"""Bharat AI Assistant — Local Ollama / HTTPS OpenAI-compatible client with Secret Service key storage."""
+"""Bharat AI Assistant — Non-blocking local Ollama / HTTPS OpenAI-compatible client."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from bharat_common import load_json_config, read_os_release, save_json_config
-from bharat_common.qt_app import launch_qml_app
+from bharat_common.qt_app import launch_qml_app, run_in_worker
 
 
 AI_CFG_FILE = "ai.json"
@@ -199,22 +199,80 @@ def load_sanitized_ai_config(secret_store: SecretKeyStore) -> dict[str, str]:
     return sanitized
 
 
+def send_ai_request(endpoint: str, mode: str, model: str, prompt: str, api_key: str) -> str:
+    """Execute synchronous HTTP inference call inside a worker thread."""
+    validated_endpoint = validate_ai_endpoint(endpoint)
+    os_name = read_os_release().get("PRETTY_NAME", "BHARAT OS 1.0")
+    system_ctx = f"You are Bharat AI Assistant running natively on {os_name}. Answer concisely and accurately."
+
+    if mode == "ollama" or "/api/generate" in validated_endpoint:
+        payload = {
+            "model": model or "llama3.2",
+            "prompt": f"{system_ctx}\n\nUser: {prompt}",
+            "stream": False,
+        }
+    else:
+        payload = {
+            "model": model or "gpt-4o-mini",
+            "messages": [
+                {"role": "system", "content": system_ctx},
+                {"role": "user", "content": prompt},
+            ],
+        }
+
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    req = urllib.request.Request(
+        validated_endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        reply = data.get("response") or data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        return f"Bharat AI: {reply or '(empty response)'}"
+    except urllib.error.URLError as exc:
+        return (
+            f"Bharat AI [Offline / Endpoint Unreachable]: {exc.reason}\n"
+            "Tip: Install/start local Ollama (`ollama serve`) or configure an HTTPS endpoint."
+        )
+
+
 def create_backend_class():
-    from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
     class AiBackend(QObject):
         changed = pyqtSignal()
 
-        def __init__(self, secret_store: SecretKeyStore | None = None) -> None:
+        def __init__(self, secret_store: SecretKeyStore | None = None, defer_probe: bool = True) -> None:
             super().__init__()
             self._secrets = secret_store or SecretKeyStore()
             self._cfg = load_sanitized_ai_config(self._secrets)
+            self._busy = False
+            self._has_key = False
             self._transcript = (
                 "Bharat AI Assistant ready.\n"
                 f"Configured backend: {self._cfg['mode']} ({self._cfg['endpoint']}, model={self._cfg['model']}).\n"
-                f"Credential store: {self._secrets.backend_name()}.\n"
                 "Start local Ollama (`ollama serve`) or configure an HTTPS endpoint below."
             )
+            if defer_probe:
+                QTimer.singleShot(0, self._probe_secret_store)
+
+        def _probe_secret_store(self) -> None:
+            def work() -> tuple[str, bool]:
+                return self._secrets.backend_name(), bool(self._secrets.get_key())
+
+            def done(res: tuple[str, bool]) -> None:
+                name, has_key = res
+                self._has_key = has_key
+                self._transcript += f"\nCredential store: {name}."
+                self.changed.emit()
+
+            run_in_worker(self, work, done)
 
         @pyqtProperty(str, notify=changed)
         def endpoint(self) -> str:
@@ -226,7 +284,11 @@ def create_backend_class():
 
         @pyqtProperty(bool, notify=changed)
         def hasApiKey(self) -> bool:
-            return bool(self._secrets.get_key())
+            return self._has_key
+
+        @pyqtProperty(bool, notify=changed)
+        def busy(self) -> bool:
+            return self._busy
 
         @pyqtProperty(str, notify=changed)
         def transcript(self) -> str:
@@ -251,73 +313,50 @@ def create_backend_class():
         @pyqtSlot(str, result=str)
         def saveApiKey(self, api_key: str) -> str:
             _, msg = self._secrets.set_key(api_key)
+            self._has_key = bool(api_key.strip())
             self.changed.emit()
             return msg
 
         @pyqtSlot(result=str)
         def clearApiKey(self) -> str:
             _, msg = self._secrets.clear_key()
+            self._has_key = False
             self.changed.emit()
             return msg
 
         @pyqtSlot(str)
         def ask(self, prompt: str) -> None:
             q = prompt.strip()
-            if not q:
+            if not q or self._busy:
                 return
-            self._transcript += f"\n\nYou: {q}\n"
-            self.changed.emit()
-
             try:
                 endpoint = validate_ai_endpoint(self._cfg["endpoint"])
             except ValueError as exc:
-                self._transcript += f"Bharat AI [Blocked Insecure Endpoint]: {exc}"
+                self._transcript += f"\n\nYou: {q}\nBharat AI [Blocked Insecure Endpoint]: {exc}"
                 self.changed.emit()
                 return
 
-            os_name = read_os_release().get("PRETTY_NAME", "BHARAT OS 1.0")
-            system_ctx = f"You are Bharat AI Assistant running natively on {os_name}. Answer concisely and accurately."
-
-            try:
-                if self._cfg.get("mode") == "ollama" or "/api/generate" in endpoint:
-                    payload = {
-                        "model": self._cfg.get("model", "llama3.2"),
-                        "prompt": f"{system_ctx}\n\nUser: {q}",
-                        "stream": False,
-                    }
-                else:
-                    payload = {
-                        "model": self._cfg.get("model", "gpt-4o-mini"),
-                        "messages": [
-                            {"role": "system", "content": system_ctx},
-                            {"role": "user", "content": q},
-                        ],
-                    }
-
-                headers = {"Content-Type": "application/json"}
-                api_key = self._secrets.get_key()
-                if api_key:
-                    headers["Authorization"] = f"Bearer {api_key}"
-
-                req = urllib.request.Request(
-                    endpoint,
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers=headers,
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=30) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                reply = data.get("response") or data.get("choices", [{}])[0].get("message", {}).get("content", "")
-                self._transcript += f"Bharat AI: {reply or '(empty response)'}"
-            except urllib.error.URLError as exc:
-                self._transcript += (
-                    f"Bharat AI [Offline / Endpoint Unreachable]: {exc.reason}\n"
-                    "Tip: Install/start local Ollama (`ollama serve`) or configure an HTTPS endpoint."
-                )
-            except Exception as exc:  # noqa: BLE001
-                self._transcript += f"Bharat AI Error: {exc}"
-
+            mode = str(self._cfg.get("mode", "ollama"))
+            model = str(self._cfg.get("model", "llama3.2"))
+            self._busy = True
+            self._transcript += f"\n\nYou: {q}\n[Thinking...]"
             self.changed.emit()
+
+            def work() -> str:
+                api_key = self._secrets.get_key()
+                return send_ai_request(endpoint, mode, model, q, api_key)
+
+            def done(reply: str) -> None:
+                self._busy = False
+                self._transcript = self._transcript.removesuffix("[Thinking...]") + reply
+                self.changed.emit()
+
+            def fail(err: str) -> None:
+                self._busy = False
+                self._transcript = self._transcript.removesuffix("[Thinking...]") + f"Bharat AI Error: {err}"
+                self.changed.emit()
+
+            run_in_worker(self, work, done, fail)
 
     return AiBackend
 

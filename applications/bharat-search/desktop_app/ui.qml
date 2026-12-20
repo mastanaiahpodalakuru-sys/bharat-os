@@ -43,7 +43,8 @@ Window {
                 ComboBox { id: catCombo; model: searchBackend.categories }
                 ComboBox { id: langCombo; model: ["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "ml-IN", "bn-IN", "mr-IN", "gu-IN", "pa-IN", "or-IN", "as-IN", "ur-IN"] }
                 Button {
-                    text: "Search"
+                    text: searchBackend.busy ? "Searching..." : "Search"
+                    enabled: !searchBackend.busy
                     onClicked: searchBackend.search(queryField.text, catCombo.currentText, langCombo.currentText)
                 }
             }

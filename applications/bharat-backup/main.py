@@ -1,4 +1,4 @@
-"""Bharat Backup — Real rsync snapshot backup, chunked SHA-256 manifest, and systemd timer."""
+"""Bharat Backup — Non-blocking rsync snapshot backup, chunked SHA-256 manifest, and systemd timer."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bharat_common import load_json_config, run_cmd, save_json_config
-from bharat_common.qt_app import launch_qml_app
+from bharat_common.qt_app import launch_qml_app, run_in_worker
 
 
 BACKUP_CFG = "backup.json"
@@ -119,6 +119,8 @@ def create_backend_class():
             self._source = str(cfg["source"])
             self._destination = str(cfg["destination"])
             self._log_text = "Ready to run incremental backup."
+            self._status_text = ""
+            self._busy = False
 
         @pyqtProperty(str, notify=changed)
         def sourcePath(self) -> str:
@@ -132,42 +134,95 @@ def create_backend_class():
         def logText(self) -> str:
             return self._log_text
 
-        @pyqtSlot(str, str, result=str)
-        def runBackup(self, source: str, destination: str) -> str:
-            try:
-                ok, summary, log_output = execute_backup(source, destination)
-            except ValueError as exc:
-                return f"Invalid backup path: {exc}"
-            if log_output:
-                self._log_text = log_output
-                self.changed.emit()
-            if ok:
-                self._source = str(validate_backup_path(source))
-                self._destination = str(validate_backup_path(destination))
-                self.changed.emit()
-            return summary
+        @pyqtProperty(str, notify=changed)
+        def statusText(self) -> str:
+            return self._status_text
 
-        @pyqtSlot(str, str, result=str)
-        def enableDailySchedule(self, source: str, destination: str) -> str:
+        @pyqtProperty(bool, notify=changed)
+        def busy(self) -> bool:
+            return self._busy
+
+        @pyqtSlot(str, str)
+        def runBackup(self, source: str, destination: str) -> None:
+            if self._busy:
+                return
             try:
                 src = validate_backup_path(source)
                 dst = validate_backup_path(destination)
             except ValueError as exc:
-                return f"Invalid backup path: {exc}"
-            if src == dst or dst.is_relative_to(src):
-                return "Backup destination cannot be inside the source directory."
+                self._status_text = f"Invalid backup path: {exc}"
+                self.changed.emit()
+                return
 
-            save_json_config(BACKUP_CFG, {"source": str(src), "destination": str(dst)})
-            unit_dir = Path.home() / ".config" / "systemd" / "user"
-            unit_dir.mkdir(parents=True, exist_ok=True)
-            svc = unit_dir / "bharat-backup.service"
-            tmr = unit_dir / "bharat-backup.timer"
-            svc_content, tmr_content = build_systemd_backup_units()
-            svc.write_text(svc_content, encoding="utf-8")
-            tmr.write_text(tmr_content, encoding="utf-8")
-            run_cmd(["systemctl", "--user", "daemon-reload"])
-            res = run_cmd(["systemctl", "--user", "enable", "--now", "bharat-backup.timer"])
-            return "Daily systemd backup timer enabled." if res.ok else f"Timer saved ({tmr}); systemd note: {res.stderr}"
+            self._busy = True
+            self._status_text = "Running verified snapshot backup..."
+            self.changed.emit()
+
+            def work() -> tuple[bool, str, str]:
+                return execute_backup(str(src), str(dst))
+
+            def done(res: tuple[bool, str, str]) -> None:
+                ok, summary, log_output = res
+                if log_output:
+                    self._log_text = log_output
+                if ok:
+                    self._source = str(src)
+                    self._destination = str(dst)
+                self._status_text = summary
+                self._busy = False
+                self.changed.emit()
+
+            def fail(err: str) -> None:
+                self._status_text = f"Backup error: {err}"
+                self._busy = False
+                self.changed.emit()
+
+            run_in_worker(self, work, done, fail)
+
+        @pyqtSlot(str, str)
+        def enableDailySchedule(self, source: str, destination: str) -> None:
+            if self._busy:
+                return
+            try:
+                src = validate_backup_path(source)
+                dst = validate_backup_path(destination)
+            except ValueError as exc:
+                self._status_text = f"Invalid backup path: {exc}"
+                self.changed.emit()
+                return
+            if src == dst or dst.is_relative_to(src):
+                self._status_text = "Backup destination cannot be inside the source directory."
+                self.changed.emit()
+                return
+
+            self._busy = True
+            self._status_text = "Configuring daily systemd backup timer..."
+            self.changed.emit()
+
+            def work() -> str:
+                save_json_config(BACKUP_CFG, {"source": str(src), "destination": str(dst)})
+                unit_dir = Path.home() / ".config" / "systemd" / "user"
+                unit_dir.mkdir(parents=True, exist_ok=True)
+                svc = unit_dir / "bharat-backup.service"
+                tmr = unit_dir / "bharat-backup.timer"
+                svc_content, tmr_content = build_systemd_backup_units()
+                svc.write_text(svc_content, encoding="utf-8")
+                tmr.write_text(tmr_content, encoding="utf-8")
+                run_cmd(["systemctl", "--user", "daemon-reload"])
+                res = run_cmd(["systemctl", "--user", "enable", "--now", "bharat-backup.timer"])
+                return "Daily systemd backup timer enabled." if res.ok else f"Timer saved ({tmr}); systemd note: {res.stderr}"
+
+            def done(msg: str) -> None:
+                self._status_text = msg
+                self._busy = False
+                self.changed.emit()
+
+            def fail(err: str) -> None:
+                self._status_text = f"Schedule error: {err}"
+                self._busy = False
+                self.changed.emit()
+
+            run_in_worker(self, work, done, fail)
 
     return BackupBackend
 
