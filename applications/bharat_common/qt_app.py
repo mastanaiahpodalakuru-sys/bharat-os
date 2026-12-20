@@ -97,19 +97,23 @@ def run_in_worker(
     if not hasattr(owner, "_active_workers"):
         owner._active_workers = set()
 
-    thread = QThread(owner)
+    thread = QThread()
     worker = _Worker(fn)
     worker.moveToThread(thread)
     pair = (thread, worker)
     owner._active_workers.add(pair)
+
+    def _cleanup() -> None:
+        owner._active_workers.discard(pair)
+        worker.deleteLater()
+        thread.deleteLater()
 
     thread.started.connect(worker.run)
     worker.finished.connect(on_success)
     if on_error is not None:
         worker.failed.connect(on_error)
     worker.done.connect(thread.quit)
-    thread.finished.connect(worker.deleteLater)
-    thread.finished.connect(lambda: owner._active_workers.discard(pair))
+    thread.finished.connect(_cleanup)
     thread.start()
     return thread
 

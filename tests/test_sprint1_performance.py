@@ -106,10 +106,12 @@ def test_qthread_worker_dispatches_on_owner_thread() -> None:
         loop.quit()
 
     t0 = time.monotonic()
-    run_in_worker(owner, work, on_success)
+    thread = run_in_worker(owner, work, on_success)
     dispatch_ms = (time.monotonic() - t0) * 1000.0
     QTimer.singleShot(3000, loop.quit)
     loop.exec()
+    assert thread.wait(2000), "QThread did not terminate cleanly"
+    app.processEvents()
 
     assert dispatch_ms < 50.0, f"run_in_worker blocked caller thread ({dispatch_ms:.1f}ms)"
     assert observed.get("value") == 42
