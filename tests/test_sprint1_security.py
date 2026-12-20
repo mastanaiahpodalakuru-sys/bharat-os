@@ -66,6 +66,33 @@ def test_bharat_backup_chunked_sha256_matches_multi_chunk_file(tmp_path: Path) -
     assert backup.sha256_file_chunked(target, chunk_size=65536) == expected
 
 
+def test_bharat_backup_execute_with_spaces_quotes_and_self_nesting_guard(tmp_path: Path, monkeypatch) -> None:
+    backup = _load_module("applications/bharat-backup/main.py", "bharat_backup_mod")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+
+    src = tmp_path / 'My "భారత్" Docs'
+    src.mkdir(parents=True, exist_ok=True)
+    sample = src / "report 2026.bin"
+    payload = b"BHARATOS-E2E-" * 6000
+    sample.write_bytes(payload)
+
+    dst = tmp_path / "Bharat Backups"
+    ok, summary, _ = backup.execute_backup(str(src), str(dst))
+    assert ok, f"Backup failed: {summary}"
+
+    snapshots = list(dst.glob("snapshot-*"))
+    assert len(snapshots) == 1
+    manifest = (snapshots[0] / "SHA256SUMS").read_text(encoding="utf-8")
+    expected_hash = hashlib.sha256(payload).hexdigest()
+    assert expected_hash in manifest
+    assert "SHA256SUMS" not in manifest
+
+    # Self-nesting must be rejected
+    nested_ok, nested_msg, _ = backup.execute_backup(str(src), str(src / "nested"))
+    assert not nested_ok
+    assert "inside the source" in nested_msg
+
+
 # 3. Bharat AI Endpoint HTTPS Enforcement & Plaintext Key Elimination Tests
 def test_bharat_ai_endpoint_https_and_localhost_policy() -> None:
     ai = _load_module("applications/bharat-ai/main.py", "bharat_ai_mod")
