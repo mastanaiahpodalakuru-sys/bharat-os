@@ -49,8 +49,22 @@ def test_fcitx5_profile_contains_all_13_layouts() -> None:
         assert expected in profile, f"Missing Fcitx5 layout {expected}"
 
 
+def _is_bharat_os_target() -> bool:
+    """Detect whether tests are running inside a BHARAT OS live or installed system."""
+    if Path("/etc/bharat-os-release").is_file():
+        return True
+    for candidate in (Path("/etc/os-release"), Path("/usr/lib/os-release")):
+        try:
+            text = candidate.read_text(encoding="utf-8").lower()
+        except OSError:
+            continue
+        if 'id=bharatos' in text or 'id="bharatos"' in text:
+            return True
+    return False
+
+
 @pytest.mark.skipif(
-    not Path("/etc/bharat-os-release").is_file() and os.environ.get("BHARAT_CHECK_LIVE_FONTS") != "1",
+    not _is_bharat_os_target() and os.environ.get("BHARAT_CHECK_LIVE_FONTS") != "1",
     reason="Full system font/locale check runs inside BHARAT OS target or when BHARAT_CHECK_LIVE_FONTS=1",
 )
 def test_target_fonts_and_locales_present() -> None:
