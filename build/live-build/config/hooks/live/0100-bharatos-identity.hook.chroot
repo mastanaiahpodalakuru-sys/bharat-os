@@ -33,12 +33,25 @@ EOF
 export PATH="/usr/sbin:/sbin:${PATH}"
 if [ -d /usr/share/plymouth/themes/bharat-splash ]; then
     echo "[bharat-hook] Setting default Plymouth theme: bharat-splash"
-    mkdir -p /etc/plymouth
+    mkdir -p /etc/plymouth /usr/share/plymouth
     cat <<'EOF' > /etc/plymouth/plymouthd.conf
 [Daemon]
 Theme=bharat-splash
 ShowDelay=0
 EOF
+    cat <<'EOF' > /usr/share/plymouth/plymouthd.defaults
+# BHARAT OS distribution Plymouth defaults
+[Daemon]
+Theme=bharat-splash
+ShowDelay=0
+DeviceTimeout=8
+EOF
+    if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/bharat-splash/bharat-splash.plymouth ]; then
+        update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+            /usr/share/plymouth/themes/bharat-splash/bharat-splash.plymouth 200 || true
+        update-alternatives --set default.plymouth \
+            /usr/share/plymouth/themes/bharat-splash/bharat-splash.plymouth || true
+    fi
     if command -v plymouth-set-default-theme >/dev/null 2>&1; then
         plymouth-set-default-theme -R bharat-splash || plymouth-set-default-theme bharat-splash || true
     fi
@@ -68,6 +81,21 @@ rm -f /etc/skel/Desktop/install-debian.desktop \
 if [ -f /etc/calamares/settings.conf ]; then
     sed -i 's/^branding:.*/branding: bharatos/' /etc/calamares/settings.conf || true
 fi
+
+# Disable Debian im-config auto-exporting legacy GTK_IM_MODULE/QT_IM_MODULE
+# so Fcitx5 runs natively on KDE Plasma Wayland without diagnostic warnings.
+if [ -f /etc/default/im-config ]; then
+    if grep -q '^IM_CONFIG_DEFAULT_MODE=' /etc/default/im-config; then
+        sed -i 's/^IM_CONFIG_DEFAULT_MODE=.*/IM_CONFIG_DEFAULT_MODE=none/' /etc/default/im-config
+    else
+        echo 'IM_CONFIG_DEFAULT_MODE=none' >> /etc/default/im-config
+    fi
+fi
+mkdir -p /etc/skel/.config/fcitx5
+cat <<'EOF' > /etc/skel/.config/fcitx5/config
+[Behavior]
+ShowInputMethodInformation=False
+EOF
 
 # Set default live hostname
 echo "bharatos" > /etc/hostname
