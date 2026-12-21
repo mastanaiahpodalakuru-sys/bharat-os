@@ -30,9 +30,18 @@ DISTRIB_DESCRIPTION="BHARAT OS 1.0"
 EOF
 
 # Set Plymouth boot splash if plymouth is installed
-if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/bharat-splash ]; then
+export PATH="/usr/sbin:/sbin:${PATH}"
+if [ -d /usr/share/plymouth/themes/bharat-splash ]; then
     echo "[bharat-hook] Setting default Plymouth theme: bharat-splash"
-    plymouth-set-default-theme bharat-splash || true
+    mkdir -p /etc/plymouth
+    cat <<'EOF' > /etc/plymouth/plymouthd.conf
+[Daemon]
+Theme=bharat-splash
+ShowDelay=0
+EOF
+    if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+        plymouth-set-default-theme -R bharat-splash || plymouth-set-default-theme bharat-splash || true
+    fi
 fi
 
 # Refresh icon theme cache if available
@@ -50,8 +59,12 @@ if [ -f /etc/locale.gen ] && command -v locale-gen >/dev/null 2>&1; then
     printf 'LANG=en_IN.UTF-8\n' > /etc/default/locale
 fi
 
-# Replace Debian Calamares desktop entry with Install BHARAT OS
-rm -f /etc/skel/Desktop/install-debian.desktop /usr/share/applications/install-debian.desktop
+# Replace Debian Calamares desktop entry & autostart icon creator with Install BHARAT OS
+rm -f /etc/skel/Desktop/install-debian.desktop \
+      /usr/share/applications/install-debian.desktop \
+      /usr/share/applications/calamares-install-debian.desktop \
+      /etc/xdg/autostart/calamares-desktop-icon.desktop \
+      /usr/bin/add-calamares-desktop-icon
 if [ -f /etc/calamares/settings.conf ]; then
     sed -i 's/^branding:.*/branding: bharatos/' /etc/calamares/settings.conf || true
 fi

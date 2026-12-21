@@ -66,6 +66,16 @@ def _build_midnight_palette():
     return pal
 
 
+def build_qml_palette() -> dict[str, str]:
+    """Return both camelCase (QML) and snake_case color tokens for BharatPalette."""
+    qml_map = dict(PALETTE)
+    for k, v in PALETTE.items():
+        parts = k.split("_")
+        camel = parts[0] + "".join(p.capitalize() for p in parts[1:])
+        qml_map[camel] = v
+    return qml_map
+
+
 def run_in_worker(
     owner: Any,
     fn: Callable[[], Any],
@@ -153,7 +163,7 @@ def launch_qml_app(
 
     engine = QQmlApplicationEngine()
     root_ctx = engine.rootContext()
-    root_ctx.setContextProperty("BharatPalette", PALETTE)
+    root_ctx.setContextProperty("BharatPalette", build_qml_palette())
     root_ctx.setContextProperty("BharatAppIcon", icon_url)
     if context_objects:
         for name, obj in context_objects.items():

@@ -8,6 +8,7 @@ live-config-systemd
 systemd-sysv
 network-manager
 sudo
+util-linux-extra
 locales
 bash-completion
 ca-certificates

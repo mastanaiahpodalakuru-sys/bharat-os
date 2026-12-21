@@ -2,6 +2,7 @@
 calamares
 calamares-settings-debian
 cryptsetup
+cryptsetup-initramfs
 dosfstools
 e2fsprogs
 efibootmgr

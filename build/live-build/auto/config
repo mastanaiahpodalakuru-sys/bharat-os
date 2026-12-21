@@ -7,6 +7,8 @@ set -e
 
 MIRROR_URL="${BHARAT_APT_MIRROR:-http://deb.debian.org/debian}"
 SECURITY_MIRROR_URL="${BHARAT_SECURITY_MIRROR:-http://security.debian.org/debian-security}"
+BINARY_MIRROR_URL="${BHARAT_BINARY_MIRROR:-https://deb.debian.org/debian}"
+BINARY_SECURITY_MIRROR_URL="${BHARAT_BINARY_SECURITY_MIRROR:-https://security.debian.org/debian-security}"
 
 lb config noauto \
 	--mode debian \
@@ -17,8 +19,8 @@ lb config noauto \
 	--mirror-bootstrap "$MIRROR_URL" \
 	--mirror-chroot "$MIRROR_URL" \
 	--mirror-chroot-security "$SECURITY_MIRROR_URL" \
-	--mirror-binary "$MIRROR_URL" \
-	--mirror-binary-security "$SECURITY_MIRROR_URL" \
+	--mirror-binary "$BINARY_MIRROR_URL" \
+	--mirror-binary-security "$BINARY_SECURITY_MIRROR_URL" \
 	--bootappend-live "boot=live components username=bharat user-fullname=BharatOS locales=en_IN.UTF-8 keyboard-layouts=us quiet splash" \
 	--bootloaders "syslinux,grub-efi" \
 	--binary-images iso-hybrid \
