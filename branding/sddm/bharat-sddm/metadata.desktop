@@ -12,4 +12,6 @@ MainScript=Main.qml
 ConfigFile=theme.conf
 TranslationsDirectory=translations
 Email=support@bharatos.local
+Theme-Id=bharat-sddm
+Theme-API=2.0
 QtVersion=6
