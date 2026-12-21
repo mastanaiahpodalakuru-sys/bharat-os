@@ -30,9 +30,10 @@ if command -v augenrules >/dev/null 2>&1 && [ -d /etc/audit/rules.d ]; then
     augenrules --check 2>/dev/null || true
 fi
 
-# 4. Parse-check AppArmor profile
+# 4. Parse-check AppArmor profile (fail visibly if invalid)
 if command -v apparmor_parser >/dev/null 2>&1 && [ -f /etc/apparmor.d/usr.bin.bharat-search-api ]; then
-    apparmor_parser -Q /etc/apparmor.d/usr.bin.bharat-search-api 2>/dev/null || true
+    sed -i 's/\r$//' /etc/apparmor.d/usr.bin.bharat-search-api
+    apparmor_parser -Q --skip-cache /etc/apparmor.d/usr.bin.bharat-search-api
 fi
 
 # 5. Restrict home directory template permissions (standard non-root privacy)

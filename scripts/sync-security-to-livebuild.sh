@@ -20,7 +20,7 @@ mkdir -p \
 cp -f "${SEC_SRC}/sysctl/99-bharatos-hardening.conf" "${CHROOT_INC}/etc/sysctl.d/"
 cp -f "${SEC_SRC}/audit/30-bharatos-security.rules" "${CHROOT_INC}/etc/audit/rules.d/"
 cp -f "${SEC_SRC}/journald/99-bharatos-persistent.conf" "${CHROOT_INC}/etc/systemd/journald.conf.d/"
-cp -f "${SEC_SRC}/apparmor/usr.bin.bharat-search-api" "${CHROOT_INC}/etc/apparmor.d/"
+tr -d '\r' < "${SEC_SRC}/apparmor/usr.bin.bharat-search-api" > "${CHROOT_INC}/etc/apparmor.d/usr.bin.bharat-search-api"
 cp -f "${SEC_SRC}/unattended-upgrades/51bharatos-unattended-upgrades" "${CHROOT_INC}/etc/apt/apt.conf.d/"
 cp -f "${SEC_SRC}/unattended-upgrades/20auto-upgrades" "${CHROOT_INC}/etc/apt/apt.conf.d/"
 
