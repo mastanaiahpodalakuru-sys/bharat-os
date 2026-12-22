@@ -1,0 +1,12 @@
+label live-@FLAVOUR@
+	menu label ^BHARAT OS 1.0 Live (@FLAVOUR@)
+	menu default
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@
+
+label live-@FLAVOUR@-failsafe
+	menu label BHARAT OS 1.0 Live (@FLAVOUR@ safe graphics)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE_FAILSAFE@

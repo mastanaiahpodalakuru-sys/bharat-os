@@ -2,6 +2,9 @@
 *.sh text eol=lf
 build/live-build/auto/* text eol=lf
 build/live-build/config/hooks/**/* text eol=lf
+build/live-build/config/bootloaders/**/*.cfg text eol=lf
+build/live-build/config/bootloaders/**/*.in text eol=lf
+build/live-build/config/bootloaders/**/*.txt text eol=lf
 build/live-build/config/package-lists/* text eol=lf
 build/live-build/config/includes.chroot/etc/**/* text eol=lf
 branding/localization/* text eol=lf
