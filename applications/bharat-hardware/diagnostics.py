@@ -5,7 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .detector import HardwareInventory
+try:
+    from .detector import HardwareInventory
+except ImportError:
+    from detector import HardwareInventory
 
 
 @dataclass

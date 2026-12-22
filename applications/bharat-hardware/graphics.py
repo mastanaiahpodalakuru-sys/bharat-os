@@ -12,7 +12,10 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Callable
 
-from .detector import PciDevice, Runner, default_runner
+try:
+    from .detector import PciDevice, Runner, default_runner
+except ImportError:
+    from detector import PciDevice, Runner, default_runner
 
 GPU_CLASS_RE = re.compile(r"(VGA compatible controller|3D controller|Display controller)", re.IGNORECASE)
 

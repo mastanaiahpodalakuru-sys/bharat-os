@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from .detector import PciDevice, Runner, UsbDevice, default_runner
+try:
+    from .detector import PciDevice, Runner, UsbDevice, default_runner
+except ImportError:
+    from detector import PciDevice, Runner, UsbDevice, default_runner
 
 
 @dataclass

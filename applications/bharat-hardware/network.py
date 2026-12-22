@@ -8,7 +8,10 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 
-from .detector import PciDevice, Runner, UsbDevice, default_runner
+try:
+    from .detector import PciDevice, Runner, UsbDevice, default_runner
+except ImportError:
+    from detector import PciDevice, Runner, UsbDevice, default_runner
 
 NET_CLASS_RE = re.compile(r"(Network controller|Ethernet controller|Wireless)", re.IGNORECASE)
 SECRET_KEY_RE = re.compile(r"(psk|password|passphrase|secret|key)\s*[:=]\s*\S+", re.IGNORECASE)

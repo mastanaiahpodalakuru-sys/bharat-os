@@ -10,7 +10,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .network import redact_secrets
+try:
+    from .network import redact_secrets
+except ImportError:
+    from network import redact_secrets
 
 
 def _sanitize_obj(obj: Any) -> Any:
