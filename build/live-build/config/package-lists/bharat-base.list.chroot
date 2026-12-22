@@ -33,3 +33,8 @@ bluez
 apparmor
 apparmor-utils
 ufw
+pciutils
+usbutils
+fwupd
+smartmontools
+mesa-utils
