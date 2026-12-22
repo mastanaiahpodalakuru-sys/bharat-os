@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bharat Hardware & Driver Center
+Comment=Detect hardware, manage drivers and firmware, run diagnostics, and export reports
+Exec=bharat-hardware
+Icon=bharat-hardware
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=hardware;drivers;gpu;nvidia;amd;intel;wifi;firmware;diagnostics;
+StartupNotify=true

@@ -24,7 +24,7 @@ mkdir -p "${LIB_DST}" "${BIN_DST}" "${DESKTOP_DST}" "${AUTOSTART_DST}" "${KIO_DS
 cp -r "${APPS_SRC}/bharat_common" "${LIB_DST}/"
 
 # QML / PyQt6 desktop applications
-for app in bharat-welcome bharat-settings bharat-appstore bharat-security bharat-updates bharat-monitor bharat-backup bharat-languages bharat-ai; do
+for app in bharat-welcome bharat-settings bharat-appstore bharat-security bharat-updates bharat-monitor bharat-backup bharat-languages bharat-ai bharat-hardware; do
     cp -r "${APPS_SRC}/${app}" "${LIB_DST}/"
     cat <<EOF > "${BIN_DST}/${app}"
 #!/usr/bin/env bash
