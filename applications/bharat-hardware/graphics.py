@@ -45,9 +45,9 @@ def _classify_vendor(model: str) -> str:
     low = model.lower()
     if "nvidia" in low:
         return "NVIDIA"
-    if "advanced micro devices" in low or "amd" in low or "ati" in low or "radeon" in low:
+    if re.search(r"\b(advanced micro devices|amd|ati|radeon)\b", low):
         return "AMD"
-    if "intel" in low:
+    if re.search(r"\bintel\b", low):
         return "Intel"
     if "virtio" in low or "red hat" in low:
         return "VirtIO (QEMU)"
