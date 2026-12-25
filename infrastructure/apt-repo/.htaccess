@@ -1,0 +1,23 @@
+# BHARAT OS Signed APT Repository — cPanel Apache Configuration (repo.gmssofts.com)
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Force HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Block private/internal reprepro directories if accidentally uploaded
+  RewriteRule ^(conf|db|incoming|logs|tmp)(/|$) - [F,L]
+</IfModule>
+
+# Allow directory listings for APT repository browsing (dists/ and pool/)
+Options +Indexes
+
+# MIME types for APT artifacts
+AddType application/vnd.debian.binary-package .deb
+AddType application/pgp-keys .gpg .asc
+AddType text/plain Release InRelease Packages Sources
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

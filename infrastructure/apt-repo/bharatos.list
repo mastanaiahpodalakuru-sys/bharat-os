@@ -1,0 +1,3 @@
+# BHARAT OS Official Signed APT Repository (repo.gmssofts.com)
+# Install to: /etc/apt/sources.list.d/bharatos.list
+deb [arch=amd64 signed-by=/usr/share/keyrings/bharatos-archive-keyring.gpg] https://repo.gmssofts.com/debian trixie main

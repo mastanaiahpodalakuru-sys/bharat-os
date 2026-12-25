@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BHARAT OS 1.0 — Made in India. Designed for Everyone.</title>
+  <meta name="description" content="Download BHARAT OS 1.0 (Prarambh) — a fast, secure Debian 13 (Trixie) desktop Linux distribution with KDE Plasma 6 and 13 Indian languages by Ganadhipa M.S Softwares Technologies Pvt Ltd." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="tricolor-bar" aria-hidden="true">
+    <span class="bar-saffron"></span>
+    <span class="bar-white"></span>
+    <span class="bar-green"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="#top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>BHARAT <strong>OS</strong></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="#install">Install Guide</a>
+        <a href="#apt-repo">APT Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Ganadhipa M.S Softwares Technologies Pvt Ltd</p>
+        <h1>BHARAT OS <span>1.0</span></h1>
+        <p class="subtitle">“Prarambh” — Made in India. Designed for Everyone.</p>
+        <p class="lead">
+          A fast, secure, Windows-familiar desktop Linux distribution built on
+          <strong>Debian 13 (Trixie)</strong> with <strong>KDE Plasma 6</strong>,
+          11 native applications, and first-class support for <strong>13 Indian languages</strong>.
+        </p>
+        <div class="hero-actions">
+          <!-- TODO: Replace href below with your actual GitHub Releases .iso URL -->
+          <a
+            id="iso-download-btn"
+            class="btn btn-primary"
+            href="https://github.com/mastanaiahpodalakuru-sys/bharat-os/releases/latest/download/bharat-os-1.0-sprint6-rc1-amd64.iso"
+            rel="noopener"
+          >
+            Download ISO (64-bit · 2.4 GB)
+          </a>
+          <a class="btn btn-secondary" href="#verify">Verify Checksum</a>
+        </div>
+        <p class="hero-meta">
+          Version <code>v1.0.0-rc1</code> · Linux <code>6.12.122+deb13-amd64</code> ·
+          1,845 packages · UEFI &amp; Legacy BIOS
+        </p>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <h2 class="section-title">Why BHARAT OS?</h2>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Familiar Desktop</h3>
+            <p>
+              KDE Plasma 6 tuned with a clean Midnight Navy, Saffron, and Indian Green
+              identity, bottom taskbar, and Windows-friendly keyboard shortcuts.
+            </p>
+          </article>
+          <article class="card">
+            <h3>11 Native Apps</h3>
+            <p>
+              Welcome, Settings, App Store, Security Center, Update Manager,
+              System Monitor, Backup, Language Center, AI Assistant, Bharat Search,
+              and Hardware &amp; Driver Center.
+            </p>
+          </article>
+          <article class="card">
+            <h3>13 Indian Languages</h3>
+            <p>
+              UTF-8 locales, Noto/Indic fonts, and Fcitx5 input for Telugu, Hindi,
+              Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia,
+              Assamese, Urdu, and English (India).
+            </p>
+          </article>
+          <article class="card">
+            <h3>Security Hardened</h3>
+            <p>
+              AppArmor profiles (135 loaded, 13 enforcing), UFW firewall enabled by
+              default, auditd, unattended-upgrades, and optional LUKS2 full-disk encryption.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Debian 13 Stable Base</h3>
+            <p>
+              Powered by official HTTPS Debian Trixie repositories and signed
+              <code>repo.gmssofts.com</code> updates delivered cleanly via APT/dpkg.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Lightweight Hardware Support</h3>
+            <p>
+              Runs on 64-bit x86_64 PCs and laptops starting at 4 GB RAM and 30 GB
+              disk space, supporting both modern UEFI and Legacy BIOS systems.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Download &amp; Requirements</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Release Artifact (GitHub Releases)</h3>
+            <dl class="spec-list">
+              <div><dt>File</dt><dd><code>bharat-os-1.0-sprint6-rc1-amd64.iso</code></dd></div>
+              <div><dt>Size</dt><dd>2,399,141,888 bytes (~2.4 GB)</dd></div>
+              <div><dt>Architecture</dt><dd><code>amd64</code> (64-bit PC / Laptop)</dd></div>
+              <div><dt>Status</dt><dd><code>v1.0.0-rc1</code> (Prarambh)</dd></div>
+              <div><dt>Public Key</dt><dd><a href="keys/bharat-os-release-public.asc" download>bharat-os-release-public.asc</a></dd></div>
+            </dl>
+            <p class="note">
+              Large ISO binaries are served via GitHub Releases for fast, reliable downloads.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>Minimum System Requirements</h3>
+            <ul class="check-list">
+              <li><strong>CPU:</strong> 64-bit x86_64 processor (2+ cores recommended)</li>
+              <li><strong>RAM:</strong> 4 GB minimum (6–8 GB recommended)</li>
+              <li><strong>Storage:</strong> 30 GB free disk space</li>
+              <li><strong>USB Drive:</strong> 8 GB or larger for installer media</li>
+              <li><strong>Firmware:</strong> UEFI (recommended) or Legacy BIOS</li>
+              <li><strong>Display:</strong> 640×480 minimum (1280×720+ recommended)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="verify" class="card verify-card">
+          <h3>Verify Download Integrity (SHA-256 &amp; GPG)</h3>
+          <p class="mono-label">SHA-256:</p>
+          <pre><code>e096f636c4af0f46e1740ee311ec0832dfd8d3d29a0fdfec2e1cbd71b0ccff99  bharat-os-1.0-sprint6-rc1-amd64.iso</code></pre>
+          <p class="mono-label">GPG Fingerprint (Ed25519):</p>
+          <pre><code>B453 575A 7A6D 8DA8 9946  B066 1487 962F 5AE5 BAB1</code></pre>
+          <pre><code>sha256sum -c bharat-os-1.0-sprint6-rc1-amd64.sha256
+gpg --import bharat-os-release-public.asc
+gpg --verify bharat-os-1.0-sprint6-rc1-amd64.sha256.asc bharat-os-1.0-sprint6-rc1-amd64.sha256</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <h2 class="section-title">How to Install</h2>
+        <ol class="steps-grid">
+          <li class="card step-card">
+            <span class="step-num">1</span>
+            <h3>Create Bootable USB</h3>
+            <p>
+              Write the <code>.iso</code> to an 8 GB+ USB drive using <strong>Rufus</strong>
+              (select <strong>DD Image mode</strong>) or <strong>BalenaEtcher</strong>.
+              Do not copy-paste or extract the ISO file.
+            </p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">2</span>
+            <h3>Boot from USB</h3>
+            <p>
+              Restart your PC, open the Boot Menu (<code>F9</code>/<code>F12</code>/<code>Esc</code>),
+              and pick your USB drive. Disable Secure Boot if required.
+            </p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">3</span>
+            <h3>Run Installer</h3>
+            <p>
+              Select <strong>Live system (amd64)</strong>, then double-click
+              <strong>Install BHARAT OS</strong> on the desktop. Choose your language,
+              disk option, and user account.
+            </p>
+          </li>
+          <li class="card step-card">
+            <span class="step-num">4</span>
+            <h3>Reboot &amp; Enjoy</h3>
+            <p>
+              Wait until the installer displays <strong>All done.</strong>, reboot,
+              and unplug the USB drive.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="apt-repo" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Official APT Repository</h2>
+        <div class="card">
+          <p>
+            Official signed BHARAT OS packages are distributed from
+            <strong><code>https://repo.gmssofts.com/debian</code></strong> (codename: <code>trixie</code>).
+          </p>
+          <pre><code>curl -fsSL https://repo.gmssofts.com/bharatos-archive-keyring.gpg | \
+  sudo tee /usr/share/keyrings/bharatos-archive-keyring.gpg &gt; /dev/null
+
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/bharatos-archive-keyring.gpg] https://repo.gmssofts.com/debian trixie main" | \
+  sudo tee /etc/apt/sources.list.d/bharatos.list
+
+sudo apt update</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>Ganadhipa M.S Softwares Technologies Pvt Ltd</strong> · <a href="https://gmssofts.com">gmssofts.com</a></p>
+      <p>BHARAT OS — Made in India. Designed for Everyone.</p>
+    </div>
+  </footer>
+</body>
+</html>
