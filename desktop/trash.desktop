@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wastebin
+GenericName=Recycle Bin / Trash
+Comment=Open deleted files and folders
+Exec=dolphin trash:/
+Icon=user-trash
+Terminal=false
+Categories=System;FileManager;
+StartupNotify=true

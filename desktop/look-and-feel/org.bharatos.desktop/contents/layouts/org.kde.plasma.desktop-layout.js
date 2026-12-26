@@ -68,5 +68,5 @@ for (var i = 0; i < desktops().length; i++) {
     d.writeConfig("iconSize", "3");
     d.writeConfig("sortMode", "0");
     d.writeConfig("labelWidth", "2");
-    d.writeConfig("positions", "1,3,desktop:/bharat-pc.desktop,0,0,desktop:/bharat-welcome.desktop,1,0,desktop:/org.kde.dolphin.desktop,2,0");
+    d.writeConfig("positions", "1,3,desktop:/bharat-pc.desktop,0,0,desktop:/trash.desktop,1,0,desktop:/bharat-welcome.desktop,2,0,desktop:/org.kde.dolphin.desktop,3,0");
 }
