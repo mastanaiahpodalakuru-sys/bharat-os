@@ -13,7 +13,7 @@ kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("icon", "bharat-start");
 kickoff.writeConfig("favoritesPortedToKAstats", "true");
 kickoff.writeConfig("favorites", [
-    "install-bharatos.desktop",
+    "bharat-pc.desktop",
     "bharat-search.desktop",
     "bharat-welcome.desktop",
     "bharat-languages.desktop",
@@ -55,10 +55,18 @@ clock.writeConfig("use24hFormat", "0");
 // Show Desktop Peek at far right (Windows-familiar corner button)
 panel.addWidget("org.kde.plasma.showdesktop");
 
-// Configure desktop wallpaper across all screens
+// Configure Windows-style desktop icons & wallpaper across all screens
 for (var i = 0; i < desktops().length; i++) {
     var d = desktops()[i];
     d.wallpaperPlugin = "org.kde.image";
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     d.writeConfig("Image", "file:///usr/share/wallpapers/BharatMidnight/contents/images/1920x1080.png");
+    // Windows-style vertical top-to-bottom desktop icon grid on the left edge
+    d.currentConfigGroup = ["General"];
+    d.writeConfig("arrangement", "1");
+    d.writeConfig("alignment", "0");
+    d.writeConfig("iconSize", "3");
+    d.writeConfig("sortMode", "0");
+    d.writeConfig("labelWidth", "2");
+    d.writeConfig("positions", "1,3,desktop:/bharat-pc.desktop,0,0,desktop:/bharat-welcome.desktop,1,0,desktop:/org.kde.dolphin.desktop,2,0");
 }

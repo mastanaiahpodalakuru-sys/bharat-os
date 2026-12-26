@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Bharat PC
+GenericName=Computer & Drives
+Comment=Browse disks, USB drives, files, and system locations (like This PC)
+Exec=dolphin computer:/
+Icon=computer
+Terminal=false
+Categories=System;FileManager;
+StartupNotify=true
