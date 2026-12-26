@@ -59,4 +59,11 @@ cp -f "${REPO_ROOT}/installer/calamares/install-bharatos.desktop" "${CHROOT_INC}
 cp -f "${REPO_ROOT}/installer/calamares/install-bharatos.desktop" "${CHROOT_INC}/etc/skel/Desktop/"
 chmod 755 "${CHROOT_INC}/etc/skel/Desktop/install-bharatos.desktop"
 
+# 8. Windows-style Desktop icons: Bharat PC ("This PC") & Wastebin (Trash)
+cp -f "${REPO_ROOT}/desktop/bharat-pc.desktop" "${CHROOT_INC}/usr/share/applications/"
+cp -f "${REPO_ROOT}/desktop/trash.desktop" "${CHROOT_INC}/usr/share/applications/"
+cp -f "${REPO_ROOT}/desktop/bharat-pc.desktop" "${CHROOT_INC}/etc/skel/Desktop/"
+cp -f "${REPO_ROOT}/desktop/trash.desktop" "${CHROOT_INC}/etc/skel/Desktop/"
+chmod 755 "${CHROOT_INC}/etc/skel/Desktop/bharat-pc.desktop" "${CHROOT_INC}/etc/skel/Desktop/trash.desktop"
+
 echo "[sync-branding] Done staging BHARAT OS assets."
