@@ -47,7 +47,11 @@ if command -v ss >/dev/null 2>&1 && ss -ltn | grep -q ":3142 "; then
     export BHARAT_SECURITY_MIRROR="${BHARAT_SECURITY_MIRROR:-http://127.0.0.1:3142/security.debian.org/debian-security}"
     echo "Using local apt-cacher-ng mirror cache: ${BHARAT_APT_MIRROR}"
 fi
-${SUDO} --preserve-env=BHARAT_APT_MIRROR,BHARAT_SECURITY_MIRROR lb config
+if [[ -n "${SUDO}" ]]; then
+    ${SUDO} --preserve-env=BHARAT_APT_MIRROR,BHARAT_SECURITY_MIRROR lb config
+else
+    lb config
+fi
 
 echo "Starting ISO build..."
 ${SUDO} lb build
