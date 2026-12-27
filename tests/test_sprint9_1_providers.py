@@ -30,8 +30,8 @@ from bharat_common.ai_provider import (  # noqa: E402
     SecretKeyStore,
     call_openai_responses,
     detect_language,
-    test_ollama_connection,
-    test_openai_connection,
+    test_ollama_connection as probe_ollama_connection,
+    test_openai_connection as probe_openai_connection,
 )
 from bharat_common.identity import UserProfile  # noqa: E402
 from chatgpt_client import ChatGPTClient  # noqa: E402
@@ -87,7 +87,7 @@ class TestSprint91Providers(unittest.TestCase):
             )
 
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            res = test_openai_connection(DEFAULT_OPENAI_ENDPOINT, "gpt-4o-mini", "sk-test-new-key")
+            res = probe_openai_connection(DEFAULT_OPENAI_ENDPOINT, "gpt-4o-mini", "sk-test-new-key")
         self.assertTrue(res.ok)
         self.assertEqual(seen["url"], "https://api.openai.com/v1/responses")
         self.assertEqual(seen["auth"], "Bearer sk-test-new-key")
@@ -116,7 +116,7 @@ class TestSprint91Providers(unittest.TestCase):
             return _FakeHTTPResp({"models": [{"name": "llama3.2:latest"}]})
 
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            res = test_ollama_connection(DEFAULT_OLLAMA_ENDPOINT, DEFAULT_OLLAMA_MODEL)
+            res = probe_ollama_connection(DEFAULT_OLLAMA_ENDPOINT, DEFAULT_OLLAMA_MODEL)
         self.assertTrue(res.ok)
         self.assertIn("llama3.2", res.message)
 
