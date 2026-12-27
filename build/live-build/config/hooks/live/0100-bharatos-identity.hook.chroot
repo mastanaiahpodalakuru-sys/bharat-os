@@ -91,11 +91,25 @@ if [ -f /etc/default/im-config ]; then
         echo 'IM_CONFIG_DEFAULT_MODE=none' >> /etc/default/im-config
     fi
 fi
-mkdir -p /etc/skel/.config/fcitx5
+mkdir -p /etc/skel/.config/fcitx5 /etc/skel/.config/autostart
 cat <<'EOF' > /etc/skel/.config/fcitx5/config
 [Behavior]
 ShowInputMethodInformation=False
 EOF
+
+# Disable im-config XDG autostart so KWin Wayland exclusively launches Fcitx5
+# with WAYLAND_SOCKET (eliminates "Fcitx - Wayland Diagnose" popup on login).
+cat <<'EOF' > /etc/skel/.config/autostart/im-launch.desktop
+[Desktop Entry]
+Type=Application
+Name=im-launch
+Hidden=true
+EOF
+
+# Ensure per-user kwinrc also pre-selects Fcitx 5 as the Wayland Virtual Keyboard.
+if [ -f /etc/xdg/kwinrc ]; then
+    cp -f /etc/xdg/kwinrc /etc/skel/.config/kwinrc
+fi
 
 # Set default live hostname
 echo "bharatos" > /etc/hostname

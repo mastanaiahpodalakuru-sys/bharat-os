@@ -14,6 +14,7 @@ kickoff.writeConfig("icon", "bharat-start");
 kickoff.writeConfig("favoritesPortedToKAstats", "true");
 kickoff.writeConfig("favorites", [
     "bharat-pc.desktop",
+    "bharat-voice.desktop",
     "bharat-search.desktop",
     "bharat-welcome.desktop",
     "bharat-languages.desktop",
@@ -32,6 +33,7 @@ taskManager.currentConfigGroup = ["General"];
 taskManager.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:bharat-search.desktop",
+    "applications:bharat-voice.desktop",
     "applications:bharat-appstore.desktop",
     "applications:bharat-settings.desktop",
     "applications:bharat-security.desktop",
