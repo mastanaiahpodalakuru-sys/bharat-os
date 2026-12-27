@@ -43,8 +43,8 @@ def main() -> int:
     ve.ensure_assets()
 
     while not stop.is_set():
-        cfg = load_json_config(VOICE_CFG_FILE, {"wake_enabled": True})
-        if not cfg.get("wake_enabled", True) or _gui_running():
+        cfg = load_json_config(VOICE_CFG_FILE, {"wake_enabled": True, "mic_permission": True})
+        if not cfg.get("wake_enabled", True) or not cfg.get("mic_permission", True) or _gui_running():
             time.sleep(2.0)
             continue
 

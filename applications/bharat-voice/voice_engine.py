@@ -490,3 +490,64 @@ def speak_natural(text: str, lang: str = "en", prefer_natural: bool = True) -> t
         res = subprocess.run(["spd-say", "-w", clean], capture_output=True, timeout=30, check=False)
         return (res.returncode == 0), ("speech-dispatcher" if res.returncode == 0 else "spd-say failed")
     return False, "No TTS engine installed."
+
+
+def transcribe_utterance_openai(
+    wav_path: Path,
+    api_key: str,
+    language: str = "en",
+    timeout: int = 20,
+) -> tuple[bool, str]:
+    """Explicit single-utterance OpenAI Whisper STT (used ONLY when user enables Cloud STT for TE/HI/EN).
+
+    Never called from the continuous background wake-word loop.
+    """
+    import json
+    import urllib.error
+    import urllib.request
+    import uuid
+
+    if not api_key:
+        return False, "OpenAI API key is required for cloud Telugu/Hindi speech recognition."
+    if not wav_path.is_file() or wav_path.stat().st_size < 1024:
+        return False, "Audio clip is empty."
+
+    boundary = f"----BharatVoice{uuid.uuid4().hex}"
+    audio_bytes = wav_path.read_bytes()
+    parts: list[bytes] = []
+
+    def _field(name: str, val: str) -> None:
+        parts.append(f"--{boundary}\r\n".encode("utf-8"))
+        parts.append(f'Content-Disposition: form-data; name="{name}"\r\n\r\n{val}\r\n'.encode("utf-8"))
+
+    _field("model", "whisper-1")
+    if language in {"en", "te", "hi"}:
+        _field("language", language)
+    parts.append(f"--{boundary}\r\n".encode("utf-8"))
+    parts.append(b'Content-Disposition: form-data; name="file"; filename="utterance.wav"\r\n')
+    parts.append(b"Content-Type: audio/wav\r\n\r\n")
+    parts.append(audio_bytes)
+    parts.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+    body = b"".join(parts)
+
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/audio/transcriptions",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = str(data.get("text") or "").strip()
+        if not text:
+            return False, "No speech detected in utterance."
+        return True, text
+    except urllib.error.HTTPError as exc:
+        return False, f"Cloud STT error (HTTP {exc.code})."
+    except Exception:
+        return False, "Cloud STT unavailable (offline or network error)."
+
