@@ -13,6 +13,7 @@ import tempfile
 import threading
 import wave
 from pathlib import Path
+from typing import Callable
 
 PS_MODEL_DIR = Path("/usr/share/pocketsphinx/model/en-us")
 PS_HMM = PS_MODEL_DIR / "en-us"
@@ -24,6 +25,7 @@ CUSTOM_DICT_PATH = CACHE_DIR / "bharat-commands.dict"
 CUSTOM_GRAM_PATH = CACHE_DIR / "bharat-commands.gram"
 WAKE_GRAM_PATH = CACHE_DIR / "bharat-wake.gram"
 CHIME_WAV_PATH = CACHE_DIR / "wake-chime.wav"
+MIC_LOCK_PATH = Path("/tmp") / f"bharat-voice-mic-{os.getuid() if hasattr(os, 'getuid') else 0}.lock"
 
 # Words guaranteed to exist in our custom PocketSphinx dictionary
 EXTRA_PRONUNCIATIONS: dict[str, list[str]] = {
@@ -332,23 +334,128 @@ def record_wav(wav_path: Path, stop_event: threading.Event, max_seconds: float) 
     return True, "ok"
 
 
+def record_wav_vad(
+    wav_path: Path,
+    stop_event: threading.Event,
+    max_seconds: float = 8.0,
+    silence_stop_sec: float = 1.2,
+    on_level: Callable[[float], None] | None = None,
+) -> tuple[bool, str, float]:
+    """Siri-style smart recording: live RMS callback + auto-stop after speech finishes.
+
+    Returns (ok, status_or_err, peak_rms_percent). Uses a per-user mic lockfile so
+    background wake_daemon and foreground GUI never contend for PipeWire capture.
+    """
+    recorder = has_recorder()
+    if not recorder:
+        return False, "No microphone recorder (pw-record / arecord) found.", 0.0
+    if recorder == "pw-record":
+        cmd = ["pw-record", "--rate=16000", "--channels=1", "--format=s16", str(wav_path)]
+    else:
+        cmd = ["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "wav", str(wav_path)]
+
+    try:
+        MIC_LOCK_PATH.write_text(str(os.getpid()), encoding="utf-8")
+    except OSError:
+        pass
+
+    proc = None
+    peak_rms = 0.0
+    try:
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except OSError as exc:
+            return False, f"Could not open microphone: {exc}", 0.0
+
+        elapsed = 0.0
+        step = 0.12
+        speech_started = False
+        silence_after_speech = 0.0
+        last_byte_pos = 44  # Skip WAV header
+
+        while elapsed < max_seconds and not stop_event.is_set():
+            if proc.poll() is not None:
+                break
+            stop_event.wait(step)
+            elapsed += step
+
+            # Read newest PCM chunk to drive live Siri orb waveform + VAD
+            try:
+                if wav_path.is_file():
+                    size = wav_path.stat().st_size
+                    if size - last_byte_pos >= 640:
+                        with open(wav_path, "rb") as rf:
+                            rf.seek(last_byte_pos)
+                            chunk = rf.read(size - last_byte_pos)
+                        even = len(chunk) - (len(chunk) % 2)
+                        if even >= 2:
+                            last_byte_pos += even
+                            samples = struct.unpack(f"<{even // 2}h", chunk[:even])
+                            sq_sum = 0.0
+                            for s in samples:
+                                sq_sum += s * s
+                            rms = math.sqrt(sq_sum / (even // 2))
+                            pct = min(100.0, (rms / 5000.0) * 100.0)
+                            peak_rms = max(peak_rms, pct)
+                            if on_level is not None:
+                                on_level(pct)
+                            if pct >= 7.0:
+                                speech_started = True
+                                silence_after_speech = 0.0
+                            elif speech_started:
+                                silence_after_speech += step
+                                if silence_after_speech >= silence_stop_sec and elapsed >= 1.2:
+                                    break
+            except Exception:
+                pass
+
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=2)
+
+        if not wav_path.is_file() or wav_path.stat().st_size < 1024:
+            err = ""
+            if proc and proc.stderr:
+                try:
+                    err = proc.stderr.read().decode("utf-8", errors="ignore").strip()
+                except Exception:
+                    pass
+            return False, f"No microphone audio captured{(': ' + err[:120]) if err else ''}. Check mic mute/device.", 0.0
+        return True, "ok", peak_rms
+    finally:
+        if proc and proc.poll() is None:
+            proc.kill()
+        try:
+            if MIC_LOCK_PATH.is_file() and MIC_LOCK_PATH.read_text(encoding="utf-8", errors="ignore").strip() == str(os.getpid()):
+                MIC_LOCK_PATH.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def transcribe_wav(wav_path: Path, mode: str = "command") -> tuple[bool, str]:
-    """Run PocketSphinx offline with JSGF command grammar ('command' | 'wake') or general LM ('freeform')."""
+    """Run PocketSphinx offline with true KWS ('wake'), JSGF ('command'), or full LM ('freeform')."""
     if not has_offline_stt():
         return False, "Offline STT (pocketsphinx + pocketsphinx-en-us) is not installed."
-    custom_dict, cmd_gram, wake_gram, _ = ensure_assets()
+    custom_dict, cmd_gram, _, _ = ensure_assets()
 
     if mode == "wake":
+        # True KWS acoustic scoring — NEVER forced-alignment JSGF (which false-triggers on fan noise!)
         ps_cmd = [
             "pocketsphinx_continuous",
             "-infile",
             str(wav_path),
             "-hmm",
             str(PS_HMM),
-            "-jsgf",
-            str(wake_gram),
+            "-keyphrase",
+            "hey bharat",
+            "-kws_threshold",
+            "1e-25",
             "-dict",
-            str(custom_dict),
+            str(PS_DICT),
             "-logfn",
             "/dev/null",
         ]

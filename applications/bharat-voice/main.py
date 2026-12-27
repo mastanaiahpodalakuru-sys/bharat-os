@@ -45,7 +45,7 @@ VOICE_CFG_FILE = "voice.json"
 DEFAULT_VOICE_CFG = {
     "tts_enabled": True,
     "natural_tts": True,
-    "wake_enabled": True,
+    "wake_enabled": False,  # Default OFF to prevent false auto-opens on room/fan noise
     "mic_permission": True,
     "cloud_stt_enabled": False,
     "openai_endpoint": DEFAULT_OPENAI_ENDPOINT,
@@ -83,7 +83,7 @@ def create_backend_class():
             self._profile: UserProfile = load_or_init_profile()
             self._tts_enabled = bool(cfg.get("tts_enabled", True))
             self._natural_tts = bool(cfg.get("natural_tts", True))
-            self._wake_enabled = bool(cfg.get("wake_enabled", True))
+            self._wake_enabled = bool(cfg.get("wake_enabled", False))
             self._mic_permission = bool(cfg.get("mic_permission", True))
             self._cloud_stt = bool(cfg.get("cloud_stt_enabled", False))
             self._voice_lang = str(cfg.get("voice_lang") or self._profile.preferred_language or "en")
@@ -353,16 +353,15 @@ def create_backend_class():
                         continue
                     rms = ve.compute_wav_rms_percent(wav)
                     self._mic_level = rms
-                    if rms < 3.0:
+                    if rms < 10.0:
                         self.changed.emit()
                         continue
                     ok_s, heard = ve.transcribe_wav(wav, mode="wake")
                     if not ok_s:
                         continue
-                    matched, trailing = ve.is_wake_phrase(heard)
-                    if matched:
-                        self._handle_wake_trigger(heard if trailing else "")
-                        self._wake_stop.wait(1.0)
+                    if "hey bharat" in heard:
+                        self._handle_wake_trigger("")
+                        self._wake_stop.wait(1.5)
 
         def _apply_response(self, resp: TurnResponse) -> None:
             self._assistant_reply = resp.reply_text
@@ -401,16 +400,19 @@ def create_backend_class():
                 self._status = self._ready_status()
                 self.changed.emit()
             else:
-                # Emit WAKE_DETECTED -> greet with preferred name -> listen for command
+                # Wake trigger or Siri orb launch: greet softly -> start VAD capture immediately
                 greet_resp = self._engine.process_input("hey bharat")
                 self._apply_response(greet_resp)
                 self._busy = True
                 self._listening = True
-                self._status = f"{greet_resp.reply_text} (listening 5s...)"
+                self._status = f"Listening..."
                 self._transcript += f"\n\nBharat AI: {greet_resp.reply_text}"
                 self.changed.emit()
-                self._speak_if_enabled(greet_resp.reply_text)
                 self._run_capture_blocking()
+
+        def _on_live_level(self, pct: float) -> None:
+            self._mic_level = pct
+            self.changed.emit()
 
         def _run_capture_blocking(self) -> None:
             self._stop_event.clear()
@@ -420,25 +422,33 @@ def create_backend_class():
                     return
                 with tempfile.TemporaryDirectory(prefix="bharat-cmd-") as tmp:
                     wav = Path(tmp) / "cmd.wav"
-                    ok, err = ve.record_wav(wav, self._stop_event, max_seconds=5.0)
+                    ok, err, peak_rms = ve.record_wav_vad(
+                        wav,
+                        self._stop_event,
+                        max_seconds=8.0,
+                        silence_stop_sec=1.2,
+                        on_level=self._on_live_level,
+                    )
                     if not ok:
                         self._transcript += f"\n\n[Mic]: {err}"
                         self._status = err
+                        self._assistant_reply = err
                         return
-                    rms = ve.compute_wav_rms_percent(wav)
-                    self._mic_level = rms
-                    if rms < 1.5:
+                    self._mic_level = 0.0
+                    if peak_rms < 2.0:
                         msg = (
-                            f"Microphone captured silence (level {rms:.1f}%). "
-                            "Check mic mute/input volume (or QEMU hda-duplex)."
+                            f"No voice heard (peak {peak_rms:.1f}%). "
+                            "Tap the orb and speak closer to your mic."
                         )
                         self._transcript += f"\n\n[Mic]: {msg}"
                         self._status = msg
+                        self._assistant_reply = msg
                         return
 
-                    self._status = "Recognizing speech..."
+                    self._status = "Thinking..."
+                    self._listening = False
                     self.changed.emit()
-                    # Single-utterance cloud STT ONLY when explicitly enabled for TE/HI/EN
+                    # Single-utterance cloud STT ONLY when explicitly enabled & key present
                     if self._cloud_stt and self._has_api_key:
                         ok_s, heard = ve.transcribe_utterance_openai(
                             wav,
@@ -447,20 +457,27 @@ def create_backend_class():
                         )
                     else:
                         ok_s, heard = ve.transcribe_wav(wav, mode="command")
+                        if not ok_s or not heard.strip():
+                            # Retry full English LM for free-form questions
+                            ok_s, heard = ve.transcribe_wav(wav, mode="freeform")
 
                     if not ok_s:
-                        self._transcript += f"\n\n[Mic {rms:.0f}%]: {heard}"
+                        self._transcript += f"\n\n[Mic {peak_rms:.0f}%]: {heard}"
                         self._status = heard
+                        self._assistant_reply = heard
                         return
 
                     self._recognized_speech = heard
                     resp = self._engine.process_input(heard)
                     self._apply_response(resp)
-                    self._transcript += f"\n\nYou (voice, {rms:.0f}%): {heard}\nBharat AI: {resp.reply_text}"
+                    self._transcript += f"\n\nYou (voice, {peak_rms:.0f}%): {heard}\nBharat AI: {resp.reply_text}"
+                    self._status = "Speaking..."
+                    self.changed.emit()
                     self._speak_if_enabled(resp.reply_text)
                     self._status = self._ready_status()
             finally:
                 self._listening = False
+                self._mic_level = 0.0
                 self._busy = False
                 self.changed.emit()
 
@@ -619,7 +636,7 @@ def create_backend_class():
             ve.play_chime()
             self._listening = True
             self._busy = True
-            self._status = "Listening (5 seconds)... speak now"
+            self._status = "Listening... speak now"
             self.changed.emit()
             threading.Thread(target=self._run_capture_blocking, daemon=True).start()
 
@@ -681,12 +698,15 @@ def create_backend_class():
 
 
 def main() -> int:
-    auto_listen = "--auto-listen" in sys.argv
+    # Opening Bharat Voice AI from the taskbar starts Siri-style listening immediately
+    # unless --no-listen or --settings is explicitly passed.
+    no_listen = "--no-listen" in sys.argv or "--settings" in sys.argv
     initial_cmd = ""
     if "--command" in sys.argv:
         idx = sys.argv.index("--command")
         if idx + 1 < len(sys.argv):
             initial_cmd = sys.argv[idx + 1]
+    auto_listen = (not no_listen) and (not initial_cmd)
     VoiceAIBackend = create_backend_class()
     backend = VoiceAIBackend(auto_listen=auto_listen, initial_command=initial_cmd)
     try:

@@ -69,7 +69,8 @@ def _detect_system_lang() -> str:
 def derive_preferred_name(full_name: str, username: str) -> str:
     cleaned = re.sub(r"\s+", " ", (full_name or "").strip())
     if cleaned:
-        return cleaned.split(" ", 1)[0]
+        first = cleaned.split(" ", 1)[0]
+        return first.capitalize() if first.islower() else first
     uname = (username or "").strip()
     return uname.capitalize() if uname else "Friend"
 
@@ -106,6 +107,8 @@ def load_or_init_profile(
                 if saved_uid is None or int(saved_uid) == uid:
                     full = str(raw.get("full_name") or gecos or username.capitalize()).strip()
                     pref = str(raw.get("preferred_name") or derive_preferred_name(full, username)).strip()
+                    if pref.islower():
+                        pref = pref.capitalize()
                     lang = str(raw.get("preferred_language") or _detect_system_lang()).strip().lower()
                     if lang not in LOCALE_LANG_PREFIXES:
                         lang = "en"

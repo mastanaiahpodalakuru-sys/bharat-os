@@ -1,7 +1,8 @@
-"""Lightweight background daemon listening for 'Hey Bharat' wake word.
+"""Lightweight background listener for opt-in experimental 'Hey Bharat' wake word.
 
-Launches Bharat Voice Assistant GUI when triggered (and idles/skips if GUI is already open
-or no microphone hardware is attached).
+Defaults to OFF (`wake_enabled: false`) so room/fan noise never randomly auto-opens
+the assistant. Uses true PocketSphinx KWS acoustic scoring + strict RMS gate +
+clean mic lockfile handoff so the foreground Siri-style orb gets exclusive mic access.
 """
 
 from __future__ import annotations
@@ -38,13 +39,18 @@ def _gui_running() -> bool:
 
 def main() -> int:
     stop = threading.Event()
-    # Give PipeWire/WirePlumber a moment to finish starting after login
-    time.sleep(5)
+    time.sleep(6)
     ve.ensure_assets()
 
     while not stop.is_set():
-        cfg = load_json_config(VOICE_CFG_FILE, {"wake_enabled": True, "mic_permission": True})
-        if not cfg.get("wake_enabled", True) or not cfg.get("mic_permission", True) or _gui_running():
+        # Default OFF to prevent false auto-opens from background noise
+        cfg = load_json_config(VOICE_CFG_FILE, {"wake_enabled": False, "mic_permission": True})
+        if (
+            not cfg.get("wake_enabled", False)
+            or not cfg.get("mic_permission", True)
+            or _gui_running()
+            or ve.MIC_LOCK_PATH.is_file()
+        ):
             time.sleep(2.0)
             continue
 
@@ -55,26 +61,27 @@ def main() -> int:
 
         with tempfile.TemporaryDirectory(prefix="bharat-bgwake-") as tmp:
             wav = Path(tmp) / "bg.wav"
-            ok, _ = ve.record_wav(wav, stop, max_seconds=2.4)
-            if not ok:
-                time.sleep(2.0)
+            ok, _ = ve.record_wav(wav, stop, max_seconds=2.2)
+            if not ok or _gui_running():
+                time.sleep(1.5)
                 continue
-            if ve.compute_wav_rms_percent(wav) < 3.0:
+            # Require solid speech energy (10%+ RMS) before running KWS
+            if ve.compute_wav_rms_percent(wav) < 10.0:
                 continue
             ok_s, heard = ve.transcribe_wav(wav, mode="wake")
             if not ok_s:
                 continue
-            matched, trailing = ve.is_wake_phrase(heard)
-            if matched and not _gui_running():
-                ve.play_chime()
-                cmd = ["bharat-voice", "--command", trailing] if trailing else ["bharat-voice", "--auto-listen"]
+            # True KWS outputs ONLY the keyphrase when confidence exceeds threshold
+            if "hey bharat" in heard and not _gui_running():
+                # Ensure mic is completely released before launching foreground orb
+                time.sleep(0.25)
                 subprocess.Popen(
-                    cmd,
+                    ["bharat-voice", "--auto-listen"],
                     start_new_session=True,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
-                time.sleep(4.0)
+                time.sleep(5.0)
     return 0
 
 

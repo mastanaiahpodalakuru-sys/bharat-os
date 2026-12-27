@@ -197,6 +197,7 @@ class TestSprint9VoiceAI(unittest.TestCase):
             self.assertEqual(p_edit.preferred_language, "te")
 
         self.assertEqual(derive_preferred_name("", "kiran"), "Kiran")
+        self.assertEqual(derive_preferred_name("ravi kumar", "ravi"), "Ravi")
 
     # Security: Destructive power actions require confirmation; arbitrary actions blocked
     def test_security_confirmation_and_allowlist(self) -> None:
