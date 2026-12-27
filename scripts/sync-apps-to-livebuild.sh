@@ -53,8 +53,15 @@ EOF
 chmod 755 "${BIN_DST}/bharat-file-action"
 cp -f "${APPS_SRC}/bharat-files/servicemenus/bharat-file-actions.desktop" "${KIO_DST}/"
 
-# XDG .desktop entries & Welcome autostart
+# XDG .desktop entries, Welcome autostart & "Hey Bharat" wake-word background daemon
+cat <<'EOF' > "${BIN_DST}/bharat-voice-wake"
+#!/usr/bin/env bash
+export PYTHONPATH="/usr/lib/bharatos:/usr/lib/bharatos/bharat-voice${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 "/usr/lib/bharatos/bharat-voice/wake_daemon.py" "$@"
+EOF
+chmod 755 "${BIN_DST}/bharat-voice-wake"
 cp -f "${APPS_SRC}/desktop-entries/"*.desktop "${DESKTOP_DST}/"
 cp -f "${APPS_SRC}/desktop-entries/bharat-welcome.desktop" "${AUTOSTART_DST}/"
+cp -f "${APPS_SRC}/desktop-entries/bharat-voice-wake.desktop" "${AUTOSTART_DST}/"
 
 echo "[sync-apps] Done staging BHARAT OS applications."

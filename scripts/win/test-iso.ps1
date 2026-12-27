@@ -39,7 +39,7 @@ $qemuArgs = @(
     "-device", "qemu-xhci",
     "-device", "usb-tablet",
     "-device", "ich9-intel-hda",
-    "-device", "hda-output",
+    "-device", "hda-duplex",
     "-netdev", "user,id=net0",
     "-device", "virtio-net-pci,netdev=net0",
     "-device", "virtio-rng-pci"

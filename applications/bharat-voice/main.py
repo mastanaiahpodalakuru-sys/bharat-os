@@ -1,17 +1,19 @@
-"""Bharat Voice Assistant — Offline Voice Commands (PocketSphinx) + Speech Output (eSpeak NG).
+"""Bharat Voice Assistant — Always-on 'Hey Bharat' Wake Word + Clear Natural Speech.
 
-Works 100% offline out-of-the-box on BHARAT OS using:
-  - Audio capture: pw-record (PipeWire) with ALSA arecord fallback
-  - Offline STT:   pocketsphinx_continuous + pocketsphinx-en-us (English commands)
-  - Offline TTS:   espeak-ng (English + 10 Indian languages)
-  - Volume:        wpctl (WirePlumber) with pactl fallback
-  - AI fallback:   optional local Ollama / HTTPS endpoint configured in Bharat AI
+Features:
+  - Wake Word ("Hey Bharat"): lightweight RMS-gated background loop using PocketSphinx JSGF grammar
+  - Command Recognition: custom dictionary (with Indian-English BHARAT pronunciations + missing words)
+  - Clear Speech Output:
+      1) Natural Cloud Voice (gTTS, Indian English + 10 Indian languages) when online
+      2) Offline Diphone Voice (Festival, English) when offline
+      3) Tuned eSpeak NG fallback (all 11 languages offline)
+  - Real Mic Diagnostics: detects missing microphone devices & digital silence with live RMS level bar
 """
 
 from __future__ import annotations
 
 import datetime
-import os
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -23,9 +25,17 @@ from pathlib import Path
 from bharat_common import load_json_config, read_os_release, save_json_config
 from bharat_common.qt_app import launch_qml_app, run_in_worker
 
+_THIS_DIR = Path(__file__).resolve().parent
+if str(_THIS_DIR) not in sys.path:
+    sys.path.insert(0, str(_THIS_DIR))
+
+import voice_engine as ve  # noqa: E402
+
 VOICE_CFG_FILE = "voice.json"
 DEFAULT_VOICE_CFG = {
     "tts_enabled": True,
+    "natural_tts": True,
+    "wake_enabled": True,
     "voice_lang": "en",
 }
 
@@ -43,19 +53,14 @@ VOICE_LANGS = [
     {"code": "ur", "label": "Urdu (اردو)"},
 ]
 
-PS_MODEL_DIR = Path("/usr/share/pocketsphinx/model/en-us")
-PS_HMM = PS_MODEL_DIR / "en-us"
-PS_LM = PS_MODEL_DIR / "en-us.lm.bin"
-PS_DICT = PS_MODEL_DIR / "cmudict-en-us.dict"
-
 APP_ROUTES: list[tuple[tuple[str, ...], str, list[str]]] = [
-    (("bharat pc", "this pc", "my computer", "computer", "drives"), "Bharat PC", ["bharat-pc"]),
+    (("bharat pc", "this pc", "my computer", "computer", "drives", "pc"), "Bharat PC", ["bharat-pc"]),
     (("wastebin", "trash", "recycle bin"), "Wastebin", ["dolphin", "trash:/"]),
-    (("file manager", "open files", "files", "explorer", "folders"), "Files (Dolphin)", ["dolphin"]),
+    (("file manager", "open files", "files", "explorer", "folders", "dolphin"), "Files (Dolphin)", ["dolphin"]),
     (("browser", "firefox", "internet", "web"), "Firefox", ["firefox-esr"]),
     (("settings", "control panel", "preferences"), "Bharat Settings", ["bharat-settings"]),
     (("app store", "software", "store"), "Bharat App Store", ["bharat-appstore"]),
-    (("terminal", "konsole", "command line", "shell"), "Terminal (Konsole)", ["konsole"]),
+    (("terminal", "konsole", "command line", "shell", "console"), "Terminal (Konsole)", ["konsole"]),
     (("security", "firewall", "antivirus"), "Bharat Security", ["bharat-security"]),
     (("monitor", "task manager", "performance", "processes"), "System Monitor", ["bharat-monitor"]),
     (("hardware", "device info", "devices"), "Hardware Info", ["bharat-hardware"]),
@@ -90,7 +95,7 @@ def _read_battery_status() -> str:
 def _read_ram_status() -> str:
     meminfo = Path("/proc/meminfo")
     if not meminfo.is_file():
-        return "Memory information is unavailable on this platform."
+        return "Memory information is unavailable."
     vals: dict[str, int] = {}
     for line in meminfo.read_text(encoding="utf-8", errors="ignore").splitlines():
         parts = line.split()
@@ -114,55 +119,35 @@ def _read_disk_status() -> str:
 
 def _read_network_status() -> str:
     if shutil.which("hostname"):
-        proc = subprocess.run(
-            ["hostname", "-I"],
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
+        proc = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=3, check=False)
         ips = (proc.stdout or "").strip()
         if ips:
-            return f"Connected to the network. IP address is {ips.split()[0]}."
-    return "Not connected to a network right now."
+            return f"Connected to the network. Your IP address is {ips.split()[0]}."
+    return "You are not connected to a network right now."
 
 
 def _adjust_volume(action: str) -> str:
     if shutil.which("wpctl"):
-        if action == "up":
-            cmd = ["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "10%+"]
-            msg = "Volume increased by 10 percent."
-        elif action == "down":
-            cmd = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "10%-"]
-            msg = "Volume decreased by 10 percent."
-        elif action == "mute":
-            cmd = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1"]
-            msg = "Audio muted."
-        else:
-            cmd = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"]
-            msg = "Audio unmuted."
-        res = subprocess.run(cmd, capture_output=True, timeout=4, check=False)
-        if res.returncode == 0:
+        table = {
+            "up": (["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "10%+"], "Volume increased by 10 percent."),
+            "down": (["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "10%-"], "Volume decreased by 10 percent."),
+            "mute": (["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1"], "Audio muted."),
+            "unmute": (["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"], "Audio unmuted."),
+        }
+        cmd, msg = table[action]
+        if subprocess.run(cmd, capture_output=True, timeout=4, check=False).returncode == 0:
             return msg
-
     if shutil.which("pactl"):
-        if action == "up":
-            cmd = ["pactl", "set-sink-volume", "@DEFAULT_SINK@", "+10%"]
-            msg = "Volume increased by 10 percent."
-        elif action == "down":
-            cmd = ["pactl", "set-sink-volume", "@DEFAULT_SINK@", "-10%"]
-            msg = "Volume decreased by 10 percent."
-        elif action == "mute":
-            cmd = ["pactl", "set-sink-mute", "@DEFAULT_SINK@", "1"]
-            msg = "Audio muted."
-        else:
-            cmd = ["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"]
-            msg = "Audio unmuted."
-        res = subprocess.run(cmd, capture_output=True, timeout=4, check=False)
-        if res.returncode == 0:
+        table2 = {
+            "up": (["pactl", "set-sink-volume", "@DEFAULT_SINK@", "+10%"], "Volume increased by 10 percent."),
+            "down": (["pactl", "set-sink-volume", "@DEFAULT_SINK@", "-10%"], "Volume decreased by 10 percent."),
+            "mute": (["pactl", "set-sink-mute", "@DEFAULT_SINK@", "1"], "Audio muted."),
+            "unmute": (["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"], "Audio unmuted."),
+        }
+        cmd, msg = table2[action]
+        if subprocess.run(cmd, capture_output=True, timeout=4, check=False).returncode == 0:
             return msg
-
-    return "Audio control tool (wpctl or pactl) is unavailable."
+    return "Audio control tool is unavailable."
 
 
 def _launch_app(cmd: list[str], label: str) -> str:
@@ -176,28 +161,18 @@ def _launch_app(cmd: list[str], label: str) -> str:
 
 
 def _try_bharat_ai(query: str) -> str | None:
-    """Forward general questions to Bharat AI only if configured and reachable."""
     try:
-        import importlib.util
-
-        ai_file = Path(__file__).resolve().parent.parent / "bharat-ai" / "main.py"
+        ai_file = _THIS_DIR.parent / "bharat-ai" / "main.py"
         if not ai_file.is_file():
             return None
         spec = importlib.util.spec_from_file_location("bharat_ai_client", ai_file)
         if spec is None or spec.loader is None:
             return None
-        bharat_ai_mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(bharat_ai_mod)
-
-        store = bharat_ai_mod.SecretKeyStore()
-        cfg = bharat_ai_mod.load_sanitized_ai_config(store)
-        reply = bharat_ai_mod.send_ai_request(
-            cfg["endpoint"],
-            cfg["mode"],
-            cfg["model"],
-            query,
-            store.get_key(),
-        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        store = mod.SecretKeyStore()
+        cfg = mod.load_sanitized_ai_config(store)
+        reply = mod.send_ai_request(cfg["endpoint"], cfg["mode"], cfg["model"], query, store.get_key())
         if "[Offline / Endpoint Unreachable]" in reply:
             return None
         return reply.removeprefix("Bharat AI: ").strip()
@@ -206,31 +181,33 @@ def _try_bharat_ai(query: str) -> str | None:
 
 
 def handle_voice_command(raw_text: str) -> str:
-    """Execute a local offline voice command, or fall back to Bharat AI."""
+    """Strip wake phrase if present, execute local command, or ask Bharat AI."""
     text = re.sub(r"\s+", " ", (raw_text or "").strip())
     low = text.lower().strip(".,!?")
     if not low:
         return "I did not catch that. Please try again."
 
-    # Greetings & help
-    if low in {"hi", "hello", "hey", "namaste", "hey bharat", "hello bharat", "hi bharat"}:
-        return "Namaste! I am Bharat Voice Assistant. Ask me to open apps, check time, battery, RAM, storage, or control volume."
+    # Strip leading wake phrase ("hey bharat open browser" -> "open browser")
+    matched_wake, trailing = ve.is_wake_phrase(low)
+    if matched_wake and trailing:
+        low = trailing
+    elif matched_wake and not trailing:
+        return "Yes, I am listening! Ask me to open apps, check time, battery, RAM, storage, or control volume."
+
+    if low in {"hi", "hello", "hey", "namaste"}:
+        return "Namaste! I am Bharat Voice Assistant. Say Hey Bharat followed by any command."
     if "help" in low or "what can you do" in low or "commands" in low:
         return (
-            "Try saying: Open Bharat PC, Open Files, Open Browser, Open Settings, Open Terminal, "
-            "What time is it, Today's date, Battery status, RAM usage, Storage status, Network status, "
-            "Volume up, Volume down, Mute, Unmute, or Lock screen."
+            "Say Hey Bharat, then: Open Bharat PC, Open Files, Open Browser, Open Settings, Open Terminal, "
+            "Time, Date, Battery status, RAM usage, Storage status, Network status, Volume up, Volume down, Mute, Unmute, or Lock screen."
         )
 
-    # Time & Date
     if "time" in low:
         now = datetime.datetime.now().strftime("%I:%M %p").lstrip("0")
         return f"The time is {now}."
     if "date" in low or "today" in low:
         today = datetime.datetime.now().strftime("%A, %d %B %Y")
         return f"Today is {today}."
-
-    # System status
     if "battery" in low or "charge" in low:
         return _read_battery_status()
     if "ram" in low or "memory" in low:
@@ -243,7 +220,6 @@ def handle_voice_command(raw_text: str) -> str:
         os_name = read_os_release().get("PRETTY_NAME", "BHARAT OS 1.0")
         return f"You are running {os_name}."
 
-    # Audio & lock
     if "unmute" in low:
         return _adjust_volume("unmute")
     if "mute" in low:
@@ -256,204 +232,87 @@ def handle_voice_command(raw_text: str) -> str:
         if shutil.which("loginctl"):
             subprocess.Popen(["loginctl", "lock-session"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return "Locking your screen."
-        return "Screen lock tool (loginctl) is unavailable."
+        return "Screen lock tool is unavailable."
 
-    # App launching
     for keywords, label, cmd in APP_ROUTES:
         for kw in keywords:
             if kw in low:
                 return _launch_app(cmd, label)
 
-    # Optional Bharat AI backend for general Q&A
     ai_reply = _try_bharat_ai(text)
     if ai_reply:
         return ai_reply
 
     return (
-        f"I heard: \"{text}\". "
-        "Offline mode handles commands like Open Bharat PC, Open Browser, Open Settings, "
-        "Time, Battery, Storage, and Volume. Start local Ollama or configure Bharat AI for general questions."
+        f'I heard "{text}". Try commands like Open Bharat PC, Open Browser, '
+        "Open Settings, Time, Battery, Storage, or Volume up."
     )
-
-
-def speak_text(text: str, lang: str = "en") -> tuple[bool, str]:
-    """Speak text offline using espeak-ng (or spd-say fallback)."""
-    clean = (text or "").strip()
-    if not clean:
-        return False, "Nothing to speak."
-    if shutil.which("espeak-ng"):
-        res = subprocess.run(
-            ["espeak-ng", "-v", lang, "-s", "160", clean],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-        if res.returncode == 0:
-            return True, "Spoken via eSpeak NG."
-        # Retry default English voice if selected language voice had an issue
-        if lang != "en":
-            res2 = subprocess.run(
-                ["espeak-ng", "-v", "en", "-s", "160", clean],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            if res2.returncode == 0:
-                return True, "Spoken via eSpeak NG (en fallback)."
-        return False, (res.stderr or "eSpeak NG failed.").strip()
-    if shutil.which("spd-say"):
-        res = subprocess.run(["spd-say", "-w", clean], capture_output=True, timeout=30, check=False)
-        return (res.returncode == 0), ("Spoken via speech-dispatcher." if res.returncode == 0 else "spd-say failed.")
-    return False, "Offline speech engine (espeak-ng) is not installed."
-
-
-def has_offline_stt() -> bool:
-    return bool(
-        shutil.which("pocketsphinx_continuous")
-        and PS_HMM.is_dir()
-        and PS_LM.is_file()
-        and PS_DICT.is_file()
-    )
-
-
-def has_recorder() -> str:
-    if shutil.which("pw-record"):
-        return "pw-record"
-    if shutil.which("arecord"):
-        return "arecord"
-    return ""
-
-
-def record_and_transcribe(stop_event: threading.Event, max_seconds: int = 5) -> tuple[bool, str]:
-    """Record 16 kHz mono WAV via PipeWire/ALSA and transcribe offline with PocketSphinx."""
-    recorder = has_recorder()
-    if not recorder:
-        return False, "No microphone recorder (pw-record or arecord) found. Type your command below."
-    if not has_offline_stt():
-        return False, "Offline speech model (pocketsphinx + pocketsphinx-en-us) is not installed."
-
-    with tempfile.TemporaryDirectory(prefix="bharat-voice-") as tmp:
-        wav_path = Path(tmp) / "input.wav"
-        if recorder == "pw-record":
-            cmd = [
-                "pw-record",
-                "--rate=16000",
-                "--channels=1",
-                "--format=s16",
-                str(wav_path),
-            ]
-        else:
-            cmd = [
-                "arecord",
-                "-q",
-                "-f",
-                "S16_LE",
-                "-r",
-                "16000",
-                "-c",
-                "1",
-                "-t",
-                "wav",
-                str(wav_path),
-            ]
-
-        try:
-            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        except OSError as exc:
-            return False, f"Could not start microphone: {exc}"
-
-        elapsed = 0.0
-        step = 0.1
-        while elapsed < max_seconds and not stop_event.is_set():
-            if proc.poll() is not None:
-                break
-            stop_event.wait(step)
-            elapsed += step
-
-        if proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=2)
-
-        if not wav_path.is_file() or wav_path.stat().st_size < 1024:
-            err = ""
-            if proc.stderr:
-                try:
-                    err = proc.stderr.read().decode("utf-8", errors="ignore").strip()
-                except Exception:
-                    pass
-            detail = f" ({err[:160]})" if err else ""
-            return False, f"No microphone audio captured{detail}. Check your mic or type a command below."
-
-        ps_cmd = [
-            "pocketsphinx_continuous",
-            "-infile",
-            str(wav_path),
-            "-hmm",
-            str(PS_HMM),
-            "-lm",
-            str(PS_LM),
-            "-dict",
-            str(PS_DICT),
-            "-logfn",
-            "/dev/null",
-        ]
-        try:
-            ps = subprocess.run(
-                ps_cmd,
-                capture_output=True,
-                text=True,
-                timeout=20,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return False, "Speech recognition timed out."
-
-        if ps.returncode != 0:
-            return False, "Offline speech recognition failed. Please try again."
-
-        transcript = re.sub(r"\s+", " ", (ps.stdout or "").strip())
-        if not transcript:
-            return False, "No speech detected. Speak clearly close to the microphone and try again."
-        return True, transcript
 
 
 def create_backend_class():
-    from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
+    from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 
     class VoiceBackend(QObject):
         changed = pyqtSignal()
+        wakeActivated = pyqtSignal()
 
-        def __init__(self) -> None:
+        def __init__(self, auto_listen: bool = False, initial_command: str = "") -> None:
             super().__init__()
+            ve.ensure_assets()
             cfg = load_json_config(VOICE_CFG_FILE, DEFAULT_VOICE_CFG)
             self._tts_enabled = bool(cfg.get("tts_enabled", True))
+            self._natural_tts = bool(cfg.get("natural_tts", True))
+            self._wake_enabled = bool(cfg.get("wake_enabled", True))
             self._voice_lang = str(cfg.get("voice_lang", "en"))
+            self._freeform_mode = False
             self._listening = False
             self._busy = False
+            self._mic_level = 0.0
+            self._last_engine = "Ready"
             self._stop_event = threading.Event()
-            self._tts_ok = bool(shutil.which("espeak-ng") or shutil.which("spd-say"))
-            self._stt_ok = has_offline_stt() and bool(has_recorder())
+            self._wake_stop = threading.Event()
+            self._wake_thread: threading.Thread | None = None
+            self._app_closing = False
+
+            self._tts_ok = ve.has_any_tts()
+            self._stt_ok = ve.has_offline_stt() and bool(ve.has_recorder())
+            self._mic_ok, self._mic_msg = ve.detect_microphone()
             self._status = self._ready_status()
             self._transcript = (
                 "Namaste! Bharat Voice Assistant is ready.\n"
-                f"• Offline Speech Input (STT): {'READY (English, PocketSphinx)' if self._stt_ok else 'Unavailable — type commands below'}\n"
-                f"• Offline Voice Reply (TTS):  {'READY (eSpeak NG, 11 languages)' if self._tts_ok else 'Unavailable (install espeak-ng)'}\n\n"
-                "Try saying or typing: \"Open Bharat PC\", \"Open Browser\", \"What time is it\", "
-                "\"Battery status\", \"Storage status\", or \"Mute\"."
+                f"• Microphone:   {self._mic_msg}\n"
+                f"• Wake Word:    {'ENABLED — say \"Hey Bharat\"' if self._wake_enabled else 'OFF (click toggle to enable)'}\n"
+                f"• Speech Input: {'READY (PocketSphinx JSGF grammar + Indian-EN BHARAT dict)' if self._stt_ok else 'Unavailable'}\n"
+                f"• Voice Reply:  {'Natural (gTTS online) -> Festival / eSpeak NG offline' if self._tts_ok else 'Unavailable'}\n\n"
+                "Tip: Say \"Hey Bharat, open Bharat PC\" or click the mic button below."
+            )
+            if initial_command.strip():
+                QTimer.singleShot(350, lambda: self.runCommand(initial_command))
+            elif auto_listen and self._stt_ok and self._mic_ok:
+                QTimer.singleShot(350, self._wake_listen_after_chime)
+            if self._wake_enabled and self._stt_ok and self._mic_ok:
+                QTimer.singleShot(1200, self._start_wake_loop)
+
+        def _wake_listen_after_chime(self) -> None:
+            threading.Thread(target=lambda: self._handle_wake_trigger(""), daemon=True).start()
+
+        def _save_cfg(self) -> None:
+            save_json_config(
+                VOICE_CFG_FILE,
+                {
+                    "tts_enabled": self._tts_enabled,
+                    "natural_tts": self._natural_tts,
+                    "wake_enabled": self._wake_enabled,
+                    "voice_lang": self._voice_lang,
+                },
             )
 
         def _ready_status(self) -> str:
-            if self._stt_ok and self._tts_ok:
-                return "Ready — click Listen or type a command"
-            if self._tts_ok:
-                return "Voice reply ready — type a command below"
-            return "Ready — type a command below"
+            if not self._mic_ok:
+                return f"{self._mic_msg} You can still click commands or type below."
+            if self._wake_enabled and self._stt_ok:
+                return 'Listening passively for "Hey Bharat"...'
+            return "Ready — click the mic or type a command"
 
         @pyqtProperty(bool, notify=changed)
         def listening(self) -> bool:
@@ -462,6 +321,14 @@ def create_backend_class():
         @pyqtProperty(bool, notify=changed)
         def busy(self) -> bool:
             return self._busy
+
+        @pyqtProperty(bool, notify=changed)
+        def micAvailable(self) -> bool:
+            return self._mic_ok
+
+        @pyqtProperty(float, notify=changed)
+        def micLevel(self) -> float:
+            return self._mic_level
 
         @pyqtProperty(bool, notify=changed)
         def sttAvailable(self) -> bool:
@@ -474,6 +341,22 @@ def create_backend_class():
         @pyqtProperty(bool, notify=changed)
         def ttsEnabled(self) -> bool:
             return self._tts_enabled
+
+        @pyqtProperty(bool, notify=changed)
+        def naturalTts(self) -> bool:
+            return self._natural_tts
+
+        @pyqtProperty(bool, notify=changed)
+        def wakeEnabled(self) -> bool:
+            return self._wake_enabled
+
+        @pyqtProperty(bool, notify=changed)
+        def freeformMode(self) -> bool:
+            return self._freeform_mode
+
+        @pyqtProperty(str, notify=changed)
+        def lastEngine(self) -> str:
+            return self._last_engine
 
         @pyqtProperty(str, notify=changed)
         def voiceLang(self) -> str:
@@ -491,36 +374,185 @@ def create_backend_class():
         def transcript(self) -> str:
             return self._transcript
 
+        def _start_wake_loop(self) -> None:
+            if self._wake_thread and self._wake_thread.is_alive():
+                return
+            if not (self._wake_enabled and self._stt_ok and self._mic_ok and not self._app_closing):
+                return
+            self._wake_stop.clear()
+            self._wake_thread = threading.Thread(target=self._wake_worker, daemon=True)
+            self._wake_thread.start()
+
+        def _stop_wake_loop(self) -> None:
+            self._wake_stop.set()
+
+        def _wake_worker(self) -> None:
+            """Lightweight RMS-gated background loop listening for 'Hey Bharat'."""
+            while not self._wake_stop.is_set() and not self._app_closing:
+                if self._listening or self._busy:
+                    self._wake_stop.wait(0.25)
+                    continue
+                with tempfile.TemporaryDirectory(prefix="bharat-wake-") as tmp:
+                    wav = Path(tmp) / "wake.wav"
+                    ok, _ = ve.record_wav(wav, self._wake_stop, max_seconds=2.4)
+                    if not ok or self._wake_stop.is_set() or self._listening or self._busy:
+                        self._wake_stop.wait(0.3)
+                        continue
+                    rms = ve.compute_wav_rms_percent(wav)
+                    self._mic_level = rms
+                    # Skip PocketSphinx completely during silence (keeps CPU ~0%)
+                    if rms < 3.0:
+                        self.changed.emit()
+                        continue
+                    ok_s, heard = ve.transcribe_wav(wav, mode="wake")
+                    if not ok_s:
+                        continue
+                    matched, trailing = ve.is_wake_phrase(heard)
+                    if matched:
+                        self._handle_wake_trigger(trailing)
+                        self._wake_stop.wait(1.0)
+
+        def _handle_wake_trigger(self, trailing: str) -> None:
+            """Fired when user says 'Hey Bharat' (optionally followed by a command)."""
+            ve.play_chime()
+            self.wakeActivated.emit()
+            if trailing:
+                # Single-breath command: "Hey Bharat open browser"
+                self._busy = True
+                self._status = f'Heard "Hey Bharat, {trailing}"'
+                self.changed.emit()
+                reply = handle_voice_command(trailing)
+                engine = ""
+                if self._tts_enabled:
+                    _, engine = ve.speak_natural(reply, self._voice_lang, self._natural_tts)
+                self._transcript += f"\n\nYou (Hey Bharat): {trailing}\nBharat Voice: {reply}"
+                if engine:
+                    self._last_engine = engine
+                self._busy = False
+                self._status = self._ready_status()
+                self.changed.emit()
+            else:
+                # Two-step: chime + speak "Yes, I'm listening" -> record full 5s command
+                self._busy = True
+                self._listening = True
+                self._status = 'Wake word detected! Listening for your command (5s)...'
+                self.changed.emit()
+                if self._tts_enabled:
+                    ve.speak_natural("Yes, I am listening.", self._voice_lang, self._natural_tts)
+                self._run_capture_blocking()
+
+        def _run_capture_blocking(self) -> None:
+            self._stop_event.clear()
+            try:
+                with tempfile.TemporaryDirectory(prefix="bharat-cmd-") as tmp:
+                    wav = Path(tmp) / "cmd.wav"
+                    ok, err = ve.record_wav(wav, self._stop_event, max_seconds=5.0)
+                    if not ok:
+                        self._transcript += f"\n\n[Mic]: {err}"
+                        self._status = err
+                        return
+                    rms = ve.compute_wav_rms_percent(wav)
+                    self._mic_level = rms
+                    if rms < 1.5:
+                        msg = (
+                            f"Microphone captured silence (level {rms:.1f}%). "
+                            "Check mic mute/volume on your PC (or enable hda-duplex in QEMU)."
+                        )
+                        self._transcript += f"\n\n[Mic]: {msg}"
+                        self._status = msg
+                        return
+                    self._status = "Recognizing speech..."
+                    self.changed.emit()
+                    mode = "freeform" if self._freeform_mode else "command"
+                    ok_s, heard = ve.transcribe_wav(wav, mode=mode)
+                    if not ok_s:
+                        self._transcript += f"\n\n[Mic level {rms:.0f}%]: {heard}"
+                        self._status = heard
+                        return
+                    reply = handle_voice_command(heard)
+                    engine = ""
+                    if self._tts_enabled:
+                        _, engine = ve.speak_natural(reply, self._voice_lang, self._natural_tts)
+                        self._last_engine = engine
+                    self._transcript += f"\n\nYou (voice, {rms:.0f}%): {heard}\nBharat Voice: {reply}"
+                    self._status = self._ready_status()
+            finally:
+                self._listening = False
+                self._busy = False
+                self.changed.emit()
+
+        def shutdown(self) -> None:
+            self._app_closing = True
+            self._stop_wake_loop()
+            self._stop_event.set()
+
         @pyqtSlot(bool)
         def setTtsEnabled(self, enabled: bool) -> None:
             self._tts_enabled = bool(enabled)
-            save_json_config(VOICE_CFG_FILE, {"tts_enabled": self._tts_enabled, "voice_lang": self._voice_lang})
+            self._save_cfg()
+            self.changed.emit()
+
+        @pyqtSlot(bool)
+        def setNaturalTts(self, enabled: bool) -> None:
+            self._natural_tts = bool(enabled)
+            self._save_cfg()
+            self.changed.emit()
+
+        @pyqtSlot(bool)
+        def setFreeformMode(self, enabled: bool) -> None:
+            self._freeform_mode = bool(enabled)
+            self.changed.emit()
+
+        @pyqtSlot(bool)
+        def setWakeEnabled(self, enabled: bool) -> None:
+            self._wake_enabled = bool(enabled)
+            self._save_cfg()
+            if self._wake_enabled:
+                self._mic_ok, self._mic_msg = ve.detect_microphone()
+                if self._mic_ok and self._stt_ok:
+                    self._start_wake_loop()
+            else:
+                self._stop_wake_loop()
+            self._status = self._ready_status()
             self.changed.emit()
 
         @pyqtSlot(str)
         def setVoiceLang(self, lang: str) -> None:
             valid = {item["code"] for item in VOICE_LANGS}
             self._voice_lang = lang if lang in valid else "en"
-            save_json_config(VOICE_CFG_FILE, {"tts_enabled": self._tts_enabled, "voice_lang": self._voice_lang})
+            self._save_cfg()
             self.changed.emit()
 
         @pyqtSlot()
         def testVoice(self) -> None:
             if self._busy:
                 return
+            self._busy = True
             self._status = "Speaking..."
             self.changed.emit()
             lang = self._voice_lang
+            prefer = self._natural_tts
 
             def work() -> tuple[bool, str]:
-                return speak_text("Namaste! Bharat Voice Assistant is working.", lang)
+                return ve.speak_natural("Namaste! Bharat Voice Assistant is ready to help you.", lang, prefer)
 
             def done(res: tuple[bool, str]) -> None:
-                ok, msg = res
-                self._status = self._ready_status() if ok else msg
+                ok, engine = res
+                self._busy = False
+                self._last_engine = engine
+                self._status = self._ready_status() if ok else engine
                 self.changed.emit()
 
             run_in_worker(self, work, done)
+
+        @pyqtSlot()
+        def refreshMic(self) -> None:
+            self._mic_ok, self._mic_msg = ve.detect_microphone()
+            self._status = self._ready_status()
+            self._transcript += f"\n\n[Mic Check]: {self._mic_msg}"
+            self.changed.emit()
+            if self._wake_enabled and self._mic_ok and self._stt_ok:
+                self._start_wake_loop()
 
         @pyqtSlot()
         def stopListening(self) -> None:
@@ -534,44 +566,15 @@ def create_backend_class():
             if self._listening or self._busy:
                 return
             if not self._stt_ok:
-                self._status = "Offline mic STT unavailable — type your command below."
+                self._status = "Offline STT unavailable — type your command below."
                 self.changed.emit()
                 return
-
-            self._stop_event.clear()
+            ve.play_chime()
             self._listening = True
             self._busy = True
-            self._status = "Listening (up to 5 seconds)... speak now"
+            self._status = "Listening (5 seconds)... speak now"
             self.changed.emit()
-
-            def work() -> tuple[bool, str, str]:
-                ok, heard = record_and_transcribe(self._stop_event, max_seconds=5)
-                if not ok:
-                    return False, heard, ""
-                reply = handle_voice_command(heard)
-                if self._tts_enabled:
-                    speak_text(reply, self._voice_lang)
-                return True, heard, reply
-
-            def done(res: tuple[bool, str, str]) -> None:
-                self._listening = False
-                self._busy = False
-                ok, heard_or_err, reply = res
-                if ok:
-                    self._transcript += f"\n\nYou (voice): {heard_or_err}\nBharat Voice: {reply}"
-                    self._status = self._ready_status()
-                else:
-                    self._transcript += f"\n\n[Mic]: {heard_or_err}"
-                    self._status = heard_or_err
-                self.changed.emit()
-
-            def fail(err: str) -> None:
-                self._listening = False
-                self._busy = False
-                self._status = f"Voice error: {err}"
-                self.changed.emit()
-
-            run_in_worker(self, work, done, fail)
+            threading.Thread(target=self._run_capture_blocking, daemon=True).start()
 
         @pyqtSlot(str)
         def runCommand(self, text: str) -> None:
@@ -584,15 +587,20 @@ def create_backend_class():
             self.changed.emit()
             speak_flag = self._tts_enabled
             lang = self._voice_lang
+            prefer = self._natural_tts
 
-            def work() -> str:
+            def work() -> tuple[str, str]:
                 reply = handle_voice_command(q)
+                engine = ""
                 if speak_flag:
-                    speak_text(reply, lang)
-                return reply
+                    _, engine = ve.speak_natural(reply, lang, prefer)
+                return reply, engine
 
-            def done(reply: str) -> None:
+            def done(res: tuple[str, str]) -> None:
+                reply, engine = res
                 self._busy = False
+                if engine:
+                    self._last_engine = engine
                 self._transcript += f"\nBharat Voice: {reply}"
                 self._status = self._ready_status()
                 self.changed.emit()
@@ -607,21 +615,30 @@ def create_backend_class():
 
         @pyqtSlot()
         def clearTranscript(self) -> None:
-            self._transcript = "Transcript cleared. Ready for your next command."
+            self._transcript = "Transcript cleared. Say \"Hey Bharat\" or click the mic button."
             self.changed.emit()
 
     return VoiceBackend
 
 
 def main() -> int:
+    auto_listen = "--auto-listen" in sys.argv
+    initial_cmd = ""
+    if "--command" in sys.argv:
+        idx = sys.argv.index("--command")
+        if idx + 1 < len(sys.argv):
+            initial_cmd = sys.argv[idx + 1]
     VoiceBackend = create_backend_class()
-    backend = VoiceBackend()
-    return launch_qml_app(
-        app_id="bharat-voice",
-        app_name="Bharat Voice Assistant",
-        qml_file=Path(__file__).parent / "main.qml",
-        context_objects={"voiceBackend": backend},
-    )
+    backend = VoiceBackend(auto_listen=auto_listen, initial_command=initial_cmd)
+    try:
+        return launch_qml_app(
+            app_id="bharat-voice",
+            app_name="Bharat Voice Assistant",
+            qml_file=_THIS_DIR / "main.qml",
+            context_objects={"voiceBackend": backend},
+        )
+    finally:
+        backend.shutdown()
 
 
 if __name__ == "__main__":

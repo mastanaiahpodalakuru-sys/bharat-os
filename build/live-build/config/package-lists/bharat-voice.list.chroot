@@ -1,5 +1,9 @@
-# BHARAT OS — Offline Voice Assistant (Speech-to-Text + Text-to-Speech)
-# Verified in Debian 13 (trixie) APT inside the build VM.
-# Uses already-installed pocketsphinx-en-us model + PipeWire (pw-record / wpctl).
+# BHARAT OS — Voice Assistant (Natural Cloud TTS + Offline TTS/STT + Emoji Font)
+# All packages verified in Debian 13 (trixie) APT inside the build VM.
 espeak-ng
+festival
+festvox-kallpc16k
 pocketsphinx
+python3-gtts
+mpg123
+fonts-noto-color-emoji
