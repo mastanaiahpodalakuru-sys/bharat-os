@@ -542,10 +542,17 @@ def create_backend_class():
                 self._settings_status = f"Rejected endpoint: {exc}"
                 self.changed.emit()
                 return
-            self._chatgpt.endpoint = validated
-            self._chatgpt.model = (model or DEFAULT_OPENAI_MODEL).strip()
+            self._chatgpt.manager.save_config(
+                preferred_provider=str(self._chatgpt.manager.cfg["preferred_provider"]),
+                fallback_to_ollama=bool(self._chatgpt.manager.cfg["fallback_to_ollama"]),
+                openai_endpoint=validated,
+                openai_model=(model or DEFAULT_OPENAI_MODEL).strip(),
+                ollama_endpoint=str(self._chatgpt.manager.cfg["ollama_endpoint"]),
+                ollama_model=str(self._chatgpt.manager.cfg["ollama_model"]),
+                request_timeout=int(self._chatgpt.manager.cfg.get("request_timeout", 25)),
+            )
             self._save_cfg()
-            self._settings_status = f"Saved OpenAI settings ({self._chatgpt.model})."
+            self._settings_status = f"Saved OpenAI Responses API settings ({self._chatgpt.model}) shared with Bharat AI Assistant."
             self.changed.emit()
 
         @pyqtSlot(str)

@@ -1,245 +1,59 @@
-"""Bharat AI Assistant — Non-blocking local Ollama / HTTPS OpenAI-compatible client."""
+"""Bharat AI Assistant — Native OpenAI Responses API + Ollama Local AI client.
+
+Upgraded in Sprint 9.1 to share `bharat_common.ai_provider.AIProviderManager` with
+Bharat Voice Assistant. Preserves backward-compatible exports for existing tests.
+"""
 
 from __future__ import annotations
 
-import json
-import shutil
-import subprocess
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
+from typing import Any
 
-from bharat_common import load_json_config, read_os_release, save_json_config
+from bharat_common.ai_provider import (  # noqa: F401
+    AI_CFG_FILE,
+    DEFAULT_AI_CFG,
+    DEFAULT_OLLAMA_ENDPOINT,
+    DEFAULT_OLLAMA_MODEL,
+    DEFAULT_OPENAI_ENDPOINT,
+    DEFAULT_OPENAI_MODEL,
+    LOCALHOST_HOSTS,
+    OPENAI_MODELS,
+    AIProviderManager,
+    ConnectionTestResult,
+    ProviderResponse,
+    SecretKeyStore,
+    call_ollama_generate,
+    call_openai_responses,
+    load_sanitized_ai_config,
+    validate_ai_endpoint,
+)
+from bharat_common.identity import load_or_init_profile
 from bharat_common.qt_app import launch_qml_app, run_in_worker
 
 
-AI_CFG_FILE = "ai.json"
-DEFAULT_AI_CFG = {
-    "mode": "ollama",
-    "endpoint": "http://127.0.0.1:11434/api/generate",
-    "model": "llama3.2",
-}
-LOCALHOST_HOSTS = {"localhost", "127.0.0.1", "::1"}
-SECRET_SERVICE_NAME = "bharat-ai"
-SECRET_ACCOUNT_NAME = "api_key"
-
-
-def validate_ai_endpoint(raw_url: str) -> str:
-    """Validate AI endpoint URL: require HTTPS for remote hosts, allow HTTP only on localhost."""
-    url = (raw_url or "").strip()
-    if not url:
-        raise ValueError("Endpoint URL cannot be empty.")
-    parsed = urllib.parse.urlparse(url)
-    scheme = parsed.scheme.lower()
-    if scheme not in {"http", "https"}:
-        raise ValueError("Endpoint must use https:// (or http:// for localhost only).")
-    if not parsed.netloc or not parsed.hostname:
-        raise ValueError("Endpoint URL must include a valid host.")
-    if parsed.username or parsed.password:
-        raise ValueError("Endpoint URL must not embed credentials.")
-    host = parsed.hostname.lower()
-    if scheme == "http" and host not in LOCALHOST_HOSTS:
-        raise ValueError("Remote AI endpoints must use HTTPS (http:// is allowed only for localhost/127.0.0.1).")
-    return url
-
-
-class SecretKeyStore:
-    """Store API keys via KDE Wallet / Freedesktop Secret Service, never plaintext config."""
-
-    def __init__(self) -> None:
-        self._memory_fallback: str = ""
-
-    @staticmethod
-    def _secretstorage_collection():
-        import secretstorage  # type: ignore[import-not-found]
-
-        bus = secretstorage.dbus_init()
-        collection = secretstorage.get_default_collection(bus)
-        if collection.is_locked():
-            collection.unlock()
-        return collection
-
-    def backend_name(self) -> str:
-        try:
-            self._secretstorage_collection()
-            return "Secret Service (KWallet)"
-        except Exception:
-            pass
-        try:
-            import keyring  # type: ignore[import-not-found]
-
-            if keyring.get_keyring() is not None:
-                return "Keyring"
-        except Exception:
-            pass
-        if shutil.which("secret-tool"):
-            return "libsecret (secret-tool)"
-        return "session-memory"
-
-    def get_key(self) -> str:
-        try:
-            col = self._secretstorage_collection()
-            items = list(col.search_items({"application": SECRET_SERVICE_NAME, "account": SECRET_ACCOUNT_NAME}))
-            if items:
-                if items[0].is_locked():
-                    items[0].unlock()
-                return items[0].get_secret().decode("utf-8")
-        except Exception:
-            pass
-        try:
-            import keyring  # type: ignore[import-not-found]
-
-            val = keyring.get_password(SECRET_SERVICE_NAME, SECRET_ACCOUNT_NAME)
-            if val:
-                return val
-        except Exception:
-            pass
-        if shutil.which("secret-tool"):
-            proc = subprocess.run(
-                ["secret-tool", "lookup", "application", SECRET_SERVICE_NAME, "account", SECRET_ACCOUNT_NAME],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                return proc.stdout.strip()
-        return self._memory_fallback
-
-    def set_key(self, api_key: str) -> tuple[bool, str]:
-        cleaned = api_key.strip()
-        if not cleaned:
-            return self.clear_key()
-        self._memory_fallback = cleaned
-        try:
-            col = self._secretstorage_collection()
-            col.create_item(
-                "Bharat AI Assistant API Key",
-                {"application": SECRET_SERVICE_NAME, "account": SECRET_ACCOUNT_NAME},
-                cleaned.encode("utf-8"),
-                replace=True,
-            )
-            return True, "API key stored securely in KDE Wallet / Secret Service."
-        except Exception:
-            pass
-        try:
-            import keyring  # type: ignore[import-not-found]
-
-            keyring.set_password(SECRET_SERVICE_NAME, SECRET_ACCOUNT_NAME, cleaned)
-            return True, "API key stored securely in system keyring."
-        except Exception:
-            pass
-        if shutil.which("secret-tool"):
-            proc = subprocess.run(
-                [
-                    "secret-tool",
-                    "store",
-                    "--label=Bharat AI Assistant API Key",
-                    "application",
-                    SECRET_SERVICE_NAME,
-                    "account",
-                    SECRET_ACCOUNT_NAME,
-                ],
-                input=cleaned,
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if proc.returncode == 0:
-                return True, "API key stored securely via secret-tool."
-        return False, "Secret Service unavailable; key held in session memory only (never written to disk)."
-
-    def clear_key(self) -> tuple[bool, str]:
-        self._memory_fallback = ""
-        try:
-            col = self._secretstorage_collection()
-            for item in col.search_items({"application": SECRET_SERVICE_NAME, "account": SECRET_ACCOUNT_NAME}):
-                item.delete()
-        except Exception:
-            pass
-        try:
-            import keyring  # type: ignore[import-not-found]
-
-            keyring.delete_password(SECRET_SERVICE_NAME, SECRET_ACCOUNT_NAME)
-        except Exception:
-            pass
-        if shutil.which("secret-tool"):
-            subprocess.run(
-                ["secret-tool", "clear", "application", SECRET_SERVICE_NAME, "account", SECRET_ACCOUNT_NAME],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-        return True, "API key cleared."
-
-
-def load_sanitized_ai_config(secret_store: SecretKeyStore) -> dict[str, str]:
-    """Load AI config and strip/migrate any legacy plaintext api_key field."""
-    raw = load_json_config(AI_CFG_FILE, DEFAULT_AI_CFG)
-    legacy_key = str(raw.pop("api_key", "") or "").strip()
-    endpoint = str(raw.get("endpoint") or DEFAULT_AI_CFG["endpoint"]).strip()
-    try:
-        endpoint = validate_ai_endpoint(endpoint)
-    except ValueError:
-        endpoint = DEFAULT_AI_CFG["endpoint"]
-    sanitized = {
-        "mode": "ollama" if "/api/generate" in endpoint else "openai_compat",
-        "endpoint": endpoint,
-        "model": str(raw.get("model") or DEFAULT_AI_CFG["model"]).strip(),
-    }
-    if legacy_key:
-        secret_store.set_key(legacy_key)
-        save_json_config(AI_CFG_FILE, sanitized)
-    elif "api_key" in load_json_config(AI_CFG_FILE, {}):
-        save_json_config(AI_CFG_FILE, sanitized)
-    return sanitized
-
-
 def send_ai_request(endpoint: str, mode: str, model: str, prompt: str, api_key: str) -> str:
-    """Execute synchronous HTTP inference call inside a worker thread."""
-    validated_endpoint = validate_ai_endpoint(endpoint)
-    os_name = read_os_release().get("PRETTY_NAME", "BHARAT OS 1.0")
-    system_ctx = f"You are Bharat AI Assistant running natively on {os_name}. Answer concisely and accurately."
-
-    if mode == "ollama" or "/api/generate" in validated_endpoint:
-        payload = {
-            "model": model or "llama3.2",
-            "prompt": f"{system_ctx}\n\nUser: {prompt}",
-            "stream": False,
-        }
-    else:
-        payload = {
-            "model": model or "gpt-4o-mini",
-            "messages": [
-                {"role": "system", "content": system_ctx},
-                {"role": "user", "content": prompt},
-            ],
-        }
-
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    req = urllib.request.Request(
-        validated_endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        reply = data.get("response") or data.get("choices", [{}])[0].get("message", {}).get("content", "")
-        return f"Bharat AI: {reply or '(empty response)'}"
-    except urllib.error.URLError as exc:
-        return (
-            f"Bharat AI [Offline / Endpoint Unreachable]: {exc.reason}\n"
-            "Tip: Install/start local Ollama (`ollama serve`) or configure an HTTPS endpoint."
+    """Backward-compatible single-call helper using Responses API or Ollama."""
+    if mode == "ollama" or "/api/generate" in endpoint:
+        resp = call_ollama_generate(
+            endpoint=endpoint,
+            model=model or DEFAULT_OLLAMA_MODEL,
+            instructions="You are Bharat AI Assistant. Answer concisely and accurately.",
+            history=[],
+            user_text=prompt,
         )
+    else:
+        resp = call_openai_responses(
+            endpoint=endpoint,
+            model=model or DEFAULT_OPENAI_MODEL,
+            api_key=api_key,
+            instructions="You are Bharat AI Assistant. Answer concisely and accurately.",
+            history=[],
+            user_text=prompt,
+        )
+    if resp.ok:
+        return f"Bharat AI ({resp.provider}): {resp.reply_text}"
+    return f"Bharat AI [Offline / Endpoint Unreachable]: {resp.reply_text}"
 
 
 def create_backend_class():
@@ -251,16 +65,26 @@ def create_backend_class():
         def __init__(self, secret_store: SecretKeyStore | None = None, defer_probe: bool = True) -> None:
             super().__init__()
             self._secrets = secret_store or SecretKeyStore()
-            self._cfg = load_sanitized_ai_config(self._secrets)
+            self._manager = AIProviderManager(key_store=self._secrets)
+            self._profile = load_or_init_profile()
             self._busy = False
             self._has_key = False
+            self._cred_backend = "Checking..."
+            self._connection_status = "Not tested yet"
+            self._last_provider = self._manager.cfg["preferred_provider"]
+            self._last_usage = ""
             self._transcript = (
-                "Bharat AI Assistant ready.\n"
-                f"Configured backend: {self._cfg['mode']} ({self._cfg['endpoint']}, model={self._cfg['model']}).\n"
-                "Start local Ollama (`ollama serve`) or configure an HTTPS endpoint below."
+                f"Hi {self._profile.preferred_name}! Bharat AI Assistant is ready.\n"
+                f"Preferred provider: {self._provider_label(self._manager.cfg['preferred_provider'])}\n"
+                f"Ollama fallback: {'ON (always disclosed)' if self._manager.cfg['fallback_to_ollama'] else 'OFF'}\n"
+                "OpenAI Responses API uses a new API key stored securely in KDE Wallet / Secret Service."
             )
             if defer_probe:
                 QTimer.singleShot(0, self._probe_secret_store)
+
+        @staticmethod
+        def _provider_label(code: str) -> str:
+            return "Ollama Local AI" if code == "ollama" else "OpenAI ChatGPT"
 
         def _probe_secret_store(self) -> None:
             def work() -> tuple[str, bool]:
@@ -268,23 +92,72 @@ def create_backend_class():
 
             def done(res: tuple[str, bool]) -> None:
                 name, has_key = res
+                self._cred_backend = name
                 self._has_key = has_key
-                self._transcript += f"\nCredential store: {name}."
                 self.changed.emit()
 
             run_in_worker(self, work, done)
 
+        # ---- Properties exposed to QML (NEVER exposes API key!) ----
+        @pyqtProperty(str, notify=changed)
+        def preferredProvider(self) -> str:
+            return str(self._manager.cfg["preferred_provider"])
+
+        @pyqtProperty(bool, notify=changed)
+        def fallbackToOllama(self) -> bool:
+            return bool(self._manager.cfg["fallback_to_ollama"])
+
+        @pyqtProperty(str, notify=changed)
+        def openaiEndpoint(self) -> str:
+            return str(self._manager.cfg["openai_endpoint"])
+
+        @pyqtProperty(str, notify=changed)
+        def openaiModel(self) -> str:
+            return str(self._manager.cfg["openai_model"])
+
+        @pyqtProperty("QVariantList", constant=True)
+        def openaiModels(self) -> list[str]:
+            return list(OPENAI_MODELS)
+
+        @pyqtProperty(str, notify=changed)
+        def ollamaEndpoint(self) -> str:
+            return str(self._manager.cfg["ollama_endpoint"])
+
+        @pyqtProperty(str, notify=changed)
+        def ollamaModel(self) -> str:
+            return str(self._manager.cfg["ollama_model"])
+
+        @pyqtProperty(int, notify=changed)
+        def requestTimeout(self) -> int:
+            return int(self._manager.cfg.get("request_timeout", 25))
+
         @pyqtProperty(str, notify=changed)
         def endpoint(self) -> str:
-            return str(self._cfg.get("endpoint", DEFAULT_AI_CFG["endpoint"]))
+            return str(self._manager.cfg["endpoint"])
 
         @pyqtProperty(str, notify=changed)
         def modelName(self) -> str:
-            return str(self._cfg.get("model", DEFAULT_AI_CFG["model"]))
+            return str(self._manager.cfg["model"])
 
         @pyqtProperty(bool, notify=changed)
         def hasApiKey(self) -> bool:
             return self._has_key
+
+        @pyqtProperty(str, notify=changed)
+        def credentialBackend(self) -> str:
+            return self._cred_backend
+
+        @pyqtProperty(str, notify=changed)
+        def connectionStatus(self) -> str:
+            return self._connection_status
+
+        @pyqtProperty(str, notify=changed)
+        def lastProviderLabel(self) -> str:
+            return self._provider_label(self._last_provider)
+
+        @pyqtProperty(str, notify=changed)
+        def lastUsage(self) -> str:
+            return self._last_usage
 
         @pyqtProperty(bool, notify=changed)
         def busy(self) -> bool:
@@ -294,26 +167,52 @@ def create_backend_class():
         def transcript(self) -> str:
             return self._transcript
 
+        # ---- Slots ----
+        @pyqtSlot(str, bool, str, str, str, str, int, result=str)
+        def saveConfiguration(
+            self,
+            preferred_provider: str,
+            fallback_to_ollama: bool,
+            openai_endpoint: str,
+            openai_model: str,
+            ollama_endpoint: str,
+            ollama_model: str,
+            request_timeout: int,
+        ) -> str:
+            try:
+                cfg = self._manager.save_config(
+                    preferred_provider=preferred_provider,
+                    fallback_to_ollama=fallback_to_ollama,
+                    openai_endpoint=openai_endpoint,
+                    openai_model=openai_model,
+                    ollama_endpoint=ollama_endpoint,
+                    ollama_model=ollama_model,
+                    request_timeout=request_timeout,
+                )
+            except ValueError as exc:
+                return f"Rejected configuration: {exc}"
+            self._last_provider = cfg["preferred_provider"]
+            self.changed.emit()
+            return f"Saved configuration — primary: {self._provider_label(cfg['preferred_provider'])}, Ollama fallback: {'ON' if cfg['fallback_to_ollama'] else 'OFF'}."
+
         @pyqtSlot(str, str, result=str)
         def saveEndpoint(self, endpoint: str, model: str) -> str:
-            candidate = endpoint.strip() or DEFAULT_AI_CFG["endpoint"]
-            try:
-                validated = validate_ai_endpoint(candidate)
-            except ValueError as exc:
-                return f"Rejected endpoint: {exc}"
-            self._cfg = {
-                "mode": "ollama" if "/api/generate" in validated else "openai_compat",
-                "endpoint": validated,
-                "model": model.strip() or DEFAULT_AI_CFG["model"],
-            }
-            save_json_config(AI_CFG_FILE, self._cfg)
-            self.changed.emit()
-            return f"Saved AI endpoint ({self._cfg['mode']}): {self._cfg['endpoint']}"
+            """Backward-compatible slot for simple endpoint edits."""
+            pref = "ollama" if "/api/generate" in endpoint else "openai"
+            return self.saveConfiguration(
+                pref,
+                bool(self._manager.cfg["fallback_to_ollama"]),
+                self._manager.cfg["openai_endpoint"] if pref == "ollama" else endpoint,
+                self._manager.cfg["openai_model"] if pref == "ollama" else model,
+                endpoint if pref == "ollama" else self._manager.cfg["ollama_endpoint"],
+                model if pref == "ollama" else self._manager.cfg["ollama_model"],
+                int(self._manager.cfg.get("request_timeout", 25)),
+            )
 
         @pyqtSlot(str, result=str)
         def saveApiKey(self, api_key: str) -> str:
             _, msg = self._secrets.set_key(api_key)
-            self._has_key = bool(api_key.strip())
+            self._has_key = bool((api_key or "").strip())
             self.changed.emit()
             return msg
 
@@ -325,30 +224,67 @@ def create_backend_class():
             return msg
 
         @pyqtSlot(str)
+        def testConnection(self, provider: str) -> None:
+            if self._busy:
+                return
+            self._busy = True
+            self._connection_status = f"Testing {self._provider_label(provider)}..."
+            self.changed.emit()
+
+            def work() -> ConnectionTestResult:
+                return self._manager.test_connection(provider)
+
+            def done(res: ConnectionTestResult) -> None:
+                self._busy = False
+                self._connection_status = res.message
+                if res.usage.format_short():
+                    self._last_usage = res.usage.format_short()
+                self.changed.emit()
+
+            def fail(err: str) -> None:
+                self._busy = False
+                self._connection_status = f"Connection test error: {err}"
+                self.changed.emit()
+
+            run_in_worker(self, work, done, fail)
+
+        @pyqtSlot()
+        def clearHistory(self) -> None:
+            self._manager.clear_history()
+            self._last_usage = ""
+            self._transcript = "Conversation history cleared."
+            self.changed.emit()
+
+        @pyqtSlot(str)
         def ask(self, prompt: str) -> None:
-            q = prompt.strip()
+            q = (prompt or "").strip()
             if not q or self._busy:
                 return
-            try:
-                endpoint = validate_ai_endpoint(self._cfg["endpoint"])
-            except ValueError as exc:
-                self._transcript += f"\n\nYou: {q}\nBharat AI [Blocked Insecure Endpoint]: {exc}"
-                self.changed.emit()
-                return
-
-            mode = str(self._cfg.get("mode", "ollama"))
-            model = str(self._cfg.get("model", "llama3.2"))
             self._busy = True
             self._transcript += f"\n\nYou: {q}\n[Thinking...]"
             self.changed.emit()
 
-            def work() -> str:
-                api_key = self._secrets.get_key()
-                return send_ai_request(endpoint, mode, model, q, api_key)
+            def work() -> ProviderResponse:
+                return self._manager.ask(
+                    user_text=q,
+                    preferred_name=self._profile.preferred_name,
+                    preferred_language="auto",
+                )
 
-            def done(reply: str) -> None:
+            def done(resp: ProviderResponse) -> None:
                 self._busy = False
-                self._transcript = self._transcript.removesuffix("[Thinking...]") + reply
+                self._transcript = self._transcript.removesuffix("[Thinking...]")
+                if resp.ok:
+                    self._last_provider = resp.provider
+                    self._last_usage = resp.usage.format_short()
+                    self._connection_status = f"Connected: {self._provider_label(resp.provider)} ({resp.model}, {resp.latency_ms} ms)"
+                    header = f"Bharat AI [{self._provider_label(resp.provider)} / {resp.model}]"
+                    if resp.used_fallback and resp.fallback_notice:
+                        header += f"\n[Notice: {resp.fallback_notice}]"
+                    self._transcript += f"{header}:\n{resp.reply_text}"
+                else:
+                    self._connection_status = resp.reply_text
+                    self._transcript += f"Bharat AI [Error]: {resp.reply_text}"
                 self.changed.emit()
 
             def fail(err: str) -> None:
