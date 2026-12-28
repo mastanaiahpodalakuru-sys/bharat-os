@@ -199,6 +199,34 @@ class TestSprint9VoiceAI(unittest.TestCase):
         self.assertEqual(derive_preferred_name("", "kiran"), "Kiran")
         self.assertEqual(derive_preferred_name("ravi kumar", "ravi"), "Ravi")
 
+    def test_prelive_security_and_calamares_guards(self) -> None:
+        # 1. Verify Calamares shellprocess-cleanup.conf has zero active $ variables
+        cleanup = (REPO_ROOT / "installer" / "calamares" / "config" / "modules" / "shellprocess-cleanup.conf").read_text(encoding="utf-8")
+        active_lines = [ln for ln in cleanup.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertFalse(any("$" in ln for ln in active_lines), "Found $ variable in shellprocess-cleanup.conf!")
+
+        # 2. Verify stale mic lockfile is auto-cleaned
+        import voice_engine as ve
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_lock = Path(tmp) / "mic.lock"
+            fake_lock.write_text("99999999", encoding="utf-8")
+            with patch.object(ve, "MIC_LOCK_PATH", fake_lock):
+                self.assertFalse(ve.is_mic_locked())
+                self.assertFalse(fake_lock.exists())
+
+        # 3. Verify file.open rejects sibling-prefix bypass (/home/ravi_other vs /home/ravi)
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp) / "ravi"
+            sibling = Path(tmp) / "ravi_other"
+            fake_home.mkdir()
+            sibling.mkdir()
+            secret = sibling / "secret.txt"
+            secret.write_text("nope", encoding="utf-8")
+            with patch("pathlib.Path.home", return_value=fake_home):
+                res = execute_action("file.open", {"path": str(secret)})
+            self.assertFalse(res.ok)
+            self.assertIn("outside home directory", res.message)
+
     # Security: Destructive power actions require confirmation; arbitrary actions blocked
     def test_security_confirmation_and_allowlist(self) -> None:
         executed: list[tuple[str, dict]] = []

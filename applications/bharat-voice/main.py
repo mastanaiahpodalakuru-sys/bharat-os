@@ -171,11 +171,17 @@ def create_backend_class():
                     "wake_enabled": self._wake_enabled,
                     "mic_permission": self._mic_permission,
                     "cloud_stt_enabled": self._cloud_stt,
-                    "openai_endpoint": self._chatgpt.endpoint,
-                    "openai_model": self._chatgpt.model,
                     "voice_lang": self._voice_lang,
                 },
             )
+
+        def _sync_shared_ai(self) -> None:
+            """Keep provider settings & API key status synchronized with Bharat AI Assistant."""
+            try:
+                self._chatgpt.manager.reload_config()
+                self._has_api_key = bool(self._key_store.has_key())
+            except Exception:
+                pass
 
         def _ready_status(self) -> str:
             if not self._mic_permission:
@@ -468,6 +474,7 @@ def create_backend_class():
                         return
 
                     self._recognized_speech = heard
+                    self._sync_shared_ai()
                     resp = self._engine.process_input(heard)
                     self._apply_response(resp)
                     self._transcript += f"\n\nYou (voice, {peak_rms:.0f}%): {heard}\nBharat AI: {resp.reply_text}"
@@ -660,6 +667,7 @@ def create_backend_class():
             self.changed.emit()
 
             def work() -> TurnResponse:
+                self._sync_shared_ai()
                 resp = self._engine.process_input(q)
                 if self._tts_enabled:
                     _, eng = ve.speak_natural(resp.reply_text, self._voice_lang, self._natural_tts)

@@ -292,8 +292,45 @@ def compute_wav_rms_percent(wav_path: Path) -> float:
         return 0.0
 
 
+def is_mic_locked() -> bool:
+    """Return True if a live process currently holds the mic lockfile (auto-cleans stale locks)."""
+    if not MIC_LOCK_PATH.is_file():
+        return False
+    try:
+        raw = MIC_LOCK_PATH.read_text(encoding="utf-8", errors="ignore").strip()
+        pid = int(raw)
+        if pid <= 0:
+            MIC_LOCK_PATH.unlink(missing_ok=True)
+            return False
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except (ValueError, ProcessLookupError, OSError):
+        try:
+            MIC_LOCK_PATH.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False
+
+
+def _acquire_mic_lock() -> None:
+    try:
+        MIC_LOCK_PATH.write_text(str(os.getpid()), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _release_mic_lock() -> None:
+    try:
+        if MIC_LOCK_PATH.is_file() and MIC_LOCK_PATH.read_text(encoding="utf-8", errors="ignore").strip() == str(os.getpid()):
+            MIC_LOCK_PATH.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def record_wav(wav_path: Path, stop_event: threading.Event, max_seconds: float) -> tuple[bool, str]:
-    """Record 16 kHz mono 16-bit PCM WAV via PipeWire (or ALSA fallback)."""
+    """Record 16 kHz mono 16-bit PCM WAV via PipeWire (or ALSA fallback) with mic lockfile."""
     recorder = has_recorder()
     if not recorder:
         return False, "No microphone recorder (pw-record / arecord) found."
@@ -302,36 +339,43 @@ def record_wav(wav_path: Path, stop_event: threading.Event, max_seconds: float) 
     else:
         cmd = ["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "wav", str(wav_path)]
 
+    _acquire_mic_lock()
+    proc = None
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    except OSError as exc:
-        return False, f"Could not open microphone: {exc}"
-
-    elapsed = 0.0
-    step = 0.08
-    while elapsed < max_seconds and not stop_event.is_set():
-        if proc.poll() is not None:
-            break
-        stop_event.wait(step)
-        elapsed += step
-
-    if proc.poll() is None:
-        proc.terminate()
         try:
-            proc.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=2)
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except OSError as exc:
+            return False, f"Could not open microphone: {exc}"
 
-    if not wav_path.is_file() or wav_path.stat().st_size < 1024:
-        err = ""
-        if proc.stderr:
+        elapsed = 0.0
+        step = 0.08
+        while elapsed < max_seconds and not stop_event.is_set():
+            if proc.poll() is not None:
+                break
+            stop_event.wait(step)
+            elapsed += step
+
+        if proc.poll() is None:
+            proc.terminate()
             try:
-                err = proc.stderr.read().decode("utf-8", errors="ignore").strip()
-            except Exception:
-                pass
-        return False, f"No microphone audio captured{(': ' + err[:120]) if err else ''}. Check mic device or mute."
-    return True, "ok"
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=2)
+
+        if not wav_path.is_file() or wav_path.stat().st_size < 1024:
+            err = ""
+            if proc.stderr:
+                try:
+                    err = proc.stderr.read().decode("utf-8", errors="ignore").strip()
+                except Exception:
+                    pass
+            return False, f"No microphone audio captured{(': ' + err[:120]) if err else ''}. Check mic device or mute."
+        return True, "ok"
+    finally:
+        if proc and proc.poll() is None:
+            proc.kill()
+        _release_mic_lock()
 
 
 def record_wav_vad(
@@ -354,10 +398,7 @@ def record_wav_vad(
     else:
         cmd = ["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "wav", str(wav_path)]
 
-    try:
-        MIC_LOCK_PATH.write_text(str(os.getpid()), encoding="utf-8")
-    except OSError:
-        pass
+    _acquire_mic_lock()
 
     proc = None
     peak_rms = 0.0
@@ -429,11 +470,7 @@ def record_wav_vad(
     finally:
         if proc and proc.poll() is None:
             proc.kill()
-        try:
-            if MIC_LOCK_PATH.is_file() and MIC_LOCK_PATH.read_text(encoding="utf-8", errors="ignore").strip() == str(os.getpid()):
-                MIC_LOCK_PATH.unlink(missing_ok=True)
-        except OSError:
-            pass
+        _release_mic_lock()
 
 
 def transcribe_wav(wav_path: Path, mode: str = "command") -> tuple[bool, str]:

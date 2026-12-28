@@ -421,7 +421,7 @@ def execute_action(action_id: str, params: dict[str, Any] | None = None, dry_run
             return ActionResult(False, "Missing file path.", action_id)
         resolved = Path(raw_path).expanduser().resolve()
         home_resolved = Path.home().resolve()
-        if not str(resolved).startswith(str(home_resolved)):
+        if not resolved.is_relative_to(home_resolved):
             return ActionResult(False, "Blocked opening file outside home directory.", action_id)
         if not resolved.exists():
             return ActionResult(False, "File no longer exists.", action_id)

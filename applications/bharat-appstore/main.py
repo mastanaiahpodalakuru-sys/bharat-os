@@ -18,6 +18,7 @@ FEATURED_APPS = [
     {"pkg": "vlc", "title": "VLC Media Player", "category": "Media", "icon": "vlc", "summary": "Play video and audio formats effortlessly"},
     {"pkg": "gimp", "title": "GIMP", "category": "Design", "icon": "gimp", "summary": "GNU Image Manipulation Program"},
     {"pkg": "okular", "title": "Okular", "category": "Documents", "icon": "okular", "summary": "PDF and universal document viewer"},
+    {"pkg": "ark", "title": "Ark File Extractor", "category": "Utilities", "icon": "utilities-file-archiver", "summary": "Extract and create ZIP, TAR.GZ, and 7Z archives in Dolphin"},
     {"pkg": "kate", "title": "Kate Editor", "category": "Developer", "icon": "kate", "summary": "Advanced multi-document text and code editor"},
     {"pkg": "bharat-search", "title": "Bharat Search", "category": "Built-in", "icon": "bharat-search", "summary": "Privacy-respecting, India-focused search engine"},
     {"pkg": "bharat-security", "title": "Bharat Security Center", "category": "Built-in", "icon": "bharat-security", "summary": "AppArmor, UFW firewall, Secure Boot & SBOM"},
@@ -133,8 +134,13 @@ def create_backend_class():
 
             def work() -> tuple[bool, str, list[dict[str, object]]]:
                 if action == "install":
-                    run_cmd(["pkexec", "apt-get", "update"], timeout=120)
-                res = run_cmd(["pkexec", "apt-get", action, "-y", pkg], timeout=300)
+                    # Single pkexec prompt using positional arg (no shell interpolation)
+                    res = run_cmd(
+                        ["pkexec", "sh", "-c", 'apt-get update && apt-get install -y -- "$1"', "bharat-appstore", pkg],
+                        timeout=360,
+                    )
+                else:
+                    res = run_cmd(["pkexec", "apt-get", "remove", "-y", "--", pkg], timeout=300)
                 items, _ = query_catalog(self._last_query)
                 return res.ok, res.stderr, items
 

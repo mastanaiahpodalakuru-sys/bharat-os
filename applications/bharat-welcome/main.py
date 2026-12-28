@@ -50,7 +50,15 @@ class WelcomeBackend(QObject):
 
     @pyqtProperty(bool)
     def autostartEnabled(self) -> bool:
-        return AUTOSTART_DESKTOP.is_file()
+        if AUTOSTART_DESKTOP.is_file():
+            try:
+                content = AUTOSTART_DESKTOP.read_text(encoding="utf-8", errors="ignore")
+                if "Hidden=true" in content or "X-GNOME-Autostart-enabled=false" in content:
+                    return False
+                return True
+            except OSError:
+                return False
+        return Path("/etc/xdg/autostart/bharat-welcome.desktop").is_file()
 
     @pyqtSlot(bool)
     def setAutostart(self, enabled: bool) -> None:
@@ -62,11 +70,20 @@ class WelcomeBackend(QObject):
                 "Name=Bharat Welcome\n"
                 "Exec=bharat-welcome\n"
                 "Icon=bharat-welcome\n"
+                "Hidden=false\n"
                 "X-GNOME-Autostart-enabled=true\n",
                 encoding="utf-8",
             )
-        elif AUTOSTART_DESKTOP.exists():
-            AUTOSTART_DESKTOP.unlink()
+        else:
+            # Override /etc/xdg/autostart/bharat-welcome.desktop via XDG Hidden=true
+            AUTOSTART_DESKTOP.write_text(
+                "[Desktop Entry]\n"
+                "Type=Application\n"
+                "Name=Bharat Welcome\n"
+                "Hidden=true\n"
+                "X-GNOME-Autostart-enabled=false\n",
+                encoding="utf-8",
+            )
 
     @pyqtSlot(str, result=str)
     def applyTheme(self, mode: str) -> str:
@@ -86,6 +103,8 @@ class WelcomeBackend(QObject):
     @pyqtSlot(str)
     def launchApp(self, binary_name: str) -> None:
         allowed = {
+            "bharat-pc",
+            "bharat-voice",
             "bharat-settings",
             "bharat-languages",
             "bharat-security",

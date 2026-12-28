@@ -49,7 +49,7 @@ def main() -> int:
             not cfg.get("wake_enabled", False)
             or not cfg.get("mic_permission", True)
             or _gui_running()
-            or ve.MIC_LOCK_PATH.is_file()
+            or ve.is_mic_locked()
         ):
             time.sleep(2.0)
             continue

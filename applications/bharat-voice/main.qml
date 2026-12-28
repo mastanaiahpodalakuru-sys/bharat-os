@@ -42,20 +42,13 @@ ApplicationWindow {
         border.color: voiceBackend.listening ? BharatPalette.saffron : (voiceBackend.needsConfirmation ? BharatPalette.dangerCrimson : "#44FF9933")
         border.width: voiceBackend.listening ? 2 : 1.2
 
-        // Allow dragging the floating Siri pill anywhere on screen
+        // Allow dragging the floating Siri pill smoothly on both Wayland and X11
         MouseArea {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             height: 36
-            property point dragStart
-            onPressed: (mouse) => { dragStart = Qt.point(mouse.x, mouse.y) }
-            onPositionChanged: (mouse) => {
-                if (pressed) {
-                    win.x += mouse.x - dragStart.x
-                    win.y += mouse.y - dragStart.y
-                }
-            }
+            onPressed: win.startSystemMove()
         }
 
         ColumnLayout {

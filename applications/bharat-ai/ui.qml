@@ -141,6 +141,10 @@ ApplicationWindow {
                             ComboBox {
                                 Layout.preferredWidth: 120
                                 model: aiBackend.openaiModels
+                                Component.onCompleted: {
+                                    var idx = aiBackend.openaiModels.indexOf(aiBackend.openaiModel);
+                                    if (idx >= 0) currentIndex = idx;
+                                }
                                 onActivated: oaiModelField.text = currentText
                             }
                             TextField { id: oaiModelField; Layout.preferredWidth: 110; text: aiBackend.openaiModel; color: BharatPalette.ivory; placeholderText: "Model" }

@@ -34,8 +34,11 @@ def probe_security_state() -> tuple[str, str, str, str, str]:
         efi_dir = Path("/sys/firmware/efi/efivars")
         sb_files = list(efi_dir.glob("SecureBoot-*")) if efi_dir.is_dir() else []
         if sb_files:
-            raw = sb_files[0].read_bytes()
-            secureboot_status = "Enabled" if raw and raw[-1] == 1 else "Disabled (UEFI)"
+            try:
+                raw = sb_files[0].read_bytes()
+                secureboot_status = "Enabled" if raw and raw[-1] == 1 else "Disabled (UEFI)"
+            except OSError:
+                secureboot_status = "UEFI SecureBoot var unreadable (admin required)"
         else:
             secureboot_status = "Legacy BIOS / No EFI Vars"
 
